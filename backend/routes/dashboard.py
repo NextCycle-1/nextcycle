@@ -57,13 +57,16 @@ def worker_dashboard():
             "SELECT COUNT(*) AS total, "
             "SUM(CASE WHEN status = 'assigned' THEN 1 ELSE 0 END) AS assigned, "
             "SUM(CASE WHEN status = 'in_progress' THEN 1 ELSE 0 END) AS in_progress "
-            "FROM collection_assignments WHERE worker_id = ?", (g.user["id"],)
+            "FROM collection_assignments WHERE worker_id = ? AND status != 'cancelled'",
+            (g.user["id"],),
         ).fetchone()
         upcoming = connection.execute(
-            """SELECT a.id, a.scheduled_for, a.status, a.route_order, b.location AS bin_location
+            """SELECT a.id, a.scheduled_for, a.status, a.route_order, b.location AS bin_location,
+                      b.latitude, b.longitude
                  FROM collection_assignments a JOIN smart_bins b ON b.id = a.bin_id
                 WHERE a.worker_id = ? AND a.status IN ('assigned', 'in_progress')
-                ORDER BY a.scheduled_for, a.route_order LIMIT 10""", (g.user["id"],)
+                ORDER BY (a.route_order IS NULL), a.route_order, a.scheduled_for, a.id LIMIT 10""",
+            (g.user["id"],),
         ).fetchall()
     return jsonify({"assignments": dict(counts), "upcoming": [dict(row) for row in upcoming]})
 

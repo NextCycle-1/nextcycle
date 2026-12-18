@@ -331,6 +331,18 @@
                 placeholder="Enter waste location"
                 required>
 
+            <div class="gps-field-row" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px">
+                <button type="button" id="useReportLocationBtn" style="margin-top:0;background:#16845b;color:#fff">
+                    Use my location
+                </button>
+                <button type="button" id="clearReportLocationBtn" style="margin-top:0;background:#edf3ef;color:#123d2e;display:none">
+                    Clear GPS
+                </button>
+                <span id="reportLocationStatus" aria-live="polite" style="font-size:12px;color:#52675c">Optional: attach GPS coordinates. Manual location entry is always preserved.</span>
+            </div>
+            <input type="hidden" id="reportLatitude" name="latitude">
+            <input type="hidden" id="reportLongitude" name="longitude">
+
             <label>Description</label>
 
             <textarea id="wasteDescription"
@@ -365,6 +377,9 @@
             </p>
 
         </div>
+
+        <div id="citizenReportsMap" style="height:260px;border-radius:12px;margin:0 0 10px" aria-label="Submitted waste reports map"></div>
+        <p id="citizenReportsMapNote" style="font-size:12px;color:#52675c;margin:0 0 16px" aria-live="polite">Loading report locations…</p>
 
         <div class="report-list" id="reportList" aria-live="polite">
             <div class="empty-state">Loading your reports…</div>
@@ -413,7 +428,13 @@
 
         </div>
 
-        <div id="citizenBinMap" style="height:260px;border-radius:12px;margin:16px 0" aria-label="Nearby smart bins map"></div>
+        <div style="display:flex;gap:14px;flex-wrap:wrap;margin:12px 0 0;font-size:12px;color:#52675c" aria-label="Smart bin fill level legend">
+            <span><strong style="color:#0eaa91">●</strong> Normal (&lt;75%)</span>
+            <span><strong style="color:#e99a28">●</strong> High (75–89%)</span>
+            <span><strong style="color:#e94f67">●</strong> Critical (90%+)</span>
+            <span><strong style="color:#4385ed">●</strong> Your location</span>
+        </div>
+        <div id="citizenBinMap" style="height:260px;border-radius:12px;margin:12px 0 16px" aria-label="Nearby smart bins map"></div>
         <div id="nearbyResults" class="empty-state" aria-live="polite">
 
             <p>
@@ -457,7 +478,7 @@
 
     <div class="content-heading">
         <h2>AI Waste Scanner</h2>
-        <p>AI image classification is temporarily unavailable. You can still choose a category and submit a report.</p>
+        <p>Upload or capture a waste image for guidance. Predictions are advisory; follow your municipal collection rules.</p>
     </div>
 
     <!-- CAMERA & UPLOAD -->
@@ -491,7 +512,7 @@
 
                 <input type="file"
                        id="scannerImage"
-                       accept="image/*"
+                       accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
                        hidden>
 
             </div>
@@ -597,7 +618,7 @@
                 </h2>
 
                 <p id="detectedDescription">
-                    AI image classification is temporarily unavailable.
+                    Choose an image to begin.
                 </p>
 
                 <div class="confidence-container">
@@ -621,10 +642,8 @@
                         Disposal Recommendation
                     </h3>
 
-                    <p id="disposalAdvice">
-                        Separate recyclable plastic and place it
-                        in the designated recycling bin.
-                    </p>
+                    <p id="disposalAdvice">Disposal guidance will appear here.</p>
+                    <p id="scannerSafety" role="note"></p>
 
                 </div>
 
@@ -642,14 +661,7 @@
             </label>
 
             <select id="correctCategory">
-
-                <option value="Plastic Waste">Plastic Waste</option>
-                <option value="Household Waste">Household Waste</option>
-                <option value="Organic Waste">Organic Waste</option>
-                <option value="Construction Waste">Construction Waste</option>
-                <option value="Electronic Waste">Electronic Waste</option>
-                <option value="Other">Other</option>
-
+                <option value="">Select category manually</option>
             </select>
 
             <button type="button" id="changeCategoryBtn">
@@ -663,7 +675,7 @@
 
         <div class="scanner-result-actions">
 
-            <button type="button" id="confirmResultBtn">
+            <button type="button" id="confirmResultBtn" disabled>
                 <i data-lucide="check-circle"></i>
                 Confirm Result
             </button>

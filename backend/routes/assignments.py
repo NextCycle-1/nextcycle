@@ -15,17 +15,19 @@ def list_assignments():
     with db_connection() as connection:
         if g.user["role"] == "admin":
             rows = connection.execute(
-                """SELECT a.*, b.location AS bin_location, u.full_name AS worker_name
+                """SELECT a.*, b.location AS bin_location, b.latitude, b.longitude,
+                          u.full_name AS worker_name
                      FROM collection_assignments a
                      JOIN smart_bins b ON b.id = a.bin_id
                      JOIN users u ON u.id = a.worker_id
-                    ORDER BY a.scheduled_for, a.route_order, a.id"""
+                    ORDER BY (a.route_order IS NULL), a.route_order, a.scheduled_for, a.id"""
             ).fetchall()
         else:
             rows = connection.execute(
-                """SELECT a.*, b.location AS bin_location
+                """SELECT a.*, b.location AS bin_location, b.latitude, b.longitude
                      FROM collection_assignments a JOIN smart_bins b ON b.id = a.bin_id
-                    WHERE a.worker_id = ? ORDER BY a.scheduled_for, a.route_order, a.id""",
+                    WHERE a.worker_id = ?
+                    ORDER BY (a.route_order IS NULL), a.route_order, a.scheduled_for, a.id""",
                 (g.user["id"],),
             ).fetchall()
     return jsonify([dict(row) for row in rows])

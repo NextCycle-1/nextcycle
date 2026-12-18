@@ -72,6 +72,12 @@ tbody tr:hover{background:#152238}
 .status.urgent{background:#482530;color:#ff8995}
 .status.progress{background:#1b3454;color:#8abaff}
 .status.neutral{background:#293448;color:#b9c7da}
+.status.severity-low{background:#173d36;color:#61e0bd}
+.status.severity-medium{background:#4b421e;color:#f3d45c}
+.status.severity-high{background:#50321f;color:#ffad61}
+.status.severity-critical{background:#482530;color:#ff8995}
+.route-stop-marker{background:transparent;border:0}
+.route-stop-pin{width:28px;height:28px;border-radius:50%;color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center;border:2px solid #fff;box-shadow:0 2px 6px rgba(15,23,42,.3)}
 .filters{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:15px}
 .filters input,.filters select{background:#0d1727;border:1px solid var(--line);border-radius:9px;color:var(--text);padding:10px;font:12px Inter}
 .filters input{min-width:190px}
@@ -336,22 +342,22 @@ tbody tr:hover {
   <div class="card"><div class="cardtitle"><h3>Report categories</h3><span>Database records</span></div><div class="chartbox"><canvas id="categoryChart"></canvas></div></div>
  </div>
  <div class="grid two" style="margin-top:16px">
-  <div class="card"><div class="cardtitle"><h3>City operations map</h3><span>Stored bin coordinates</span></div><div class="mapmock" id="adminBinMap"><p>Map requires stored bin coordinates.</p></div></div>
+  <div class="card"><div class="cardtitle"><h3>City operations map</h3><span>Smart bins &amp; waste reports</span></div><div style="display:flex;gap:12px;flex-wrap:wrap;margin:0 0 10px;font-size:11px;color:var(--muted)"><span><strong style="color:#0eaa91">●</strong> Bin normal (&lt;75%)</span><span><strong style="color:#e99a28">●</strong> Bin high (75–89%)</span><span><strong style="color:#e94f67">●</strong> Bin critical (90%+)</span><span><strong style="color:#4385ed">●</strong> Waste report</span></div><div class="mapmock" id="adminBinMap"><p>Map requires stored bin or report coordinates.</p></div><p class="muted" id="adminBinMapMeta" style="margin:8px 0 0" aria-live="polite"></p></div>
   <div class="card"><div class="cardtitle"><h3>Operational priorities</h3><span>Needs attention</span></div><div class="progressrow"><div class="progresslabel"><span>Pending reports</span><strong>—</strong></div><div class="bar orange"><span style="width:0%"></span></div></div><div class="progressrow"><div class="progresslabel"><span>Bins above 80% full</span><strong>—</strong></div><div class="bar"><span style="width:0%"></span></div></div><div class="progressrow"><div class="progresslabel"><span>Unassigned collection tasks</span><strong>—</strong></div><div class="bar orange"><span style="width:0%"></span></div></div><button class="btn secondary" onclick="showSection('priority')">Review priority queue →</button></div>
  </div>
  <div class="sectionhead"><div><h2>Latest citizen reports</h2><p>Recent database reports</p></div><button class="btn secondary" onclick="showSection('reports')">View all →</button></div>
- <div class="card tablewrap"><table><thead><tr><th>ID</th><th>Location</th><th>Category</th><th>Status</th><th>Worker</th><th>Image</th><th>Actions</th></tr></thead><tbody id="overviewReports"></tbody></table></div>
+ <div class="card tablewrap"><table><thead><tr><th>ID</th><th>Location</th><th>Category</th><th>Status</th><th>Worker</th><th>Image</th><th>AI Analysis</th><th>Actions</th></tr></thead><tbody id="overviewReports"></tbody></table></div>
 </section>
 
 <section class="section" id="reports">
  <div class="sectionhead"><div><h2>Reports Management</h2><p>Review submissions, verify them and assign workers.</p></div><button class="btn">＋ New intake</button></div>
- <div class="card"><div class="filters"><input id="reportSearch" placeholder="Search ID, location, category…" oninput="renderReports()"><select id="reportStatus" onchange="renderReports()"><option value="">All statuses</option><option>Pending</option><option>Assigned</option><option>In Progress</option><option>Resolved</option></select><select id="reportPriority" onchange="renderReports()"><option value="">All priorities</option><option>High</option><option>Medium</option><option>Low</option></select></div><div class="tablewrap"><table><thead><tr><th>ID</th><th>Location</th><th>Category</th><th>Status</th><th>Worker</th><th>Image</th><th>Actions</th></tr></thead><tbody id="reportsTable"></tbody></table></div></div>
+ <div class="card"><div class="filters"><input id="reportSearch" placeholder="Search ID, location, category…" oninput="renderReports()"><select id="reportStatus" onchange="renderReports()"><option value="">All statuses</option><option>Pending</option><option>Assigned</option><option>In Progress</option><option>Resolved</option></select><select id="reportPriority" onchange="renderReports()"><option value="">All priorities</option><option>High</option><option>Medium</option><option>Low</option></select></div><div class="tablewrap"><table><thead><tr><th>ID</th><th>Location</th><th>Category</th><th>Status</th><th>Worker</th><th>Image</th><th>AI Analysis</th><th>Actions</th></tr></thead><tbody id="reportsTable"></tbody></table></div></div>
 </section>
 
 <section class="section" id="bins">
  <div class="sectionhead"><div><h2>Smart Bin Monitoring</h2><p>Stored bin fill levels; each reading shows its source.</p></div><button class="btn">＋ Register bin</button></div>
  <div class="grid stats"><div class="card"><div class="statlabel">Registered bins</div><div class="statnum">—</div><div class="muted">Current stored bins</div></div><div class="card"><div class="statlabel">Below 75% full</div><div class="statnum">—</div><div class="trend">Below 75% full</div></div><div class="card"><div class="statlabel">75–89% full</div><div class="statnum">—</div><div class="trend warn">75–89% full</div></div><div class="card"><div class="statlabel">Critical bins</div><div class="statnum">—</div><div class="trend" style="color:var(--red)">90%+ full</div></div></div>
- <div class="grid two" style="margin-top:16px"><div class="card"><div class="cardtitle"><h3>Bin location preview</h3><span>Data availability map</span></div><div class="mapmock" id="adminBinsMap"><p>Map requires stored bin coordinates.</p></div></div><div class="card"><div class="cardtitle"><h3>Bin status list</h3><span>Reading source shown per bin</span></div><div class="binlist" id="binList"></div></div></div>
+ <div class="grid two" style="margin-top:16px"><div class="card"><div class="cardtitle"><h3>Bin location preview</h3><span>Data availability map</span></div><div style="display:flex;gap:12px;flex-wrap:wrap;margin:0 0 10px;font-size:11px;color:var(--muted)"><span><strong style="color:#0eaa91">●</strong> Normal (&lt;75%)</span><span><strong style="color:#e99a28">●</strong> High (75–89%)</span><span><strong style="color:#e94f67">●</strong> Critical (90%+)</span></div><div class="mapmock" id="adminBinsMap"><p>Map requires stored bin coordinates.</p></div><p class="muted" id="adminBinsMapMeta" style="margin:8px 0 0" aria-live="polite"></p></div><div class="card"><div class="cardtitle"><h3>Bin status list</h3><span>Reading source shown per bin</span></div><div class="binlist" id="binList"></div></div></div>
 </section>
 
 <section class="section" id="workers">
@@ -364,6 +370,29 @@ tbody tr:hover {
  <div class="sectionhead"><div><h2>Collection Management</h2><p>Review assignments and collection status.</p></div><button class="btn">＋ Plan route</button></div>
  <div class="grid stats"><div class="card"><div class="statlabel">Routes scheduled</div><div class="statnum">—</div></div><div class="card"><div class="statlabel">Completed</div><div class="statnum">—</div><div class="trend">Completion count from assignments</div></div><div class="card"><div class="statlabel">In progress</div><div class="statnum">—</div></div><div class="card"><div class="statlabel">Assigned or cancelled</div><div class="statnum">—</div><div class="trend warn">Review required</div></div></div>
  <div class="card" style="margin-top:16px"><div class="cardtitle"><h3>Collection routes</h3><span>Live collection assignments</span></div><div class="tablewrap"><table><thead><tr><th>Assignment</th><th>Bin</th><th>Worker</th><th>Scheduled</th><th>Report</th><th>Status</th><th>Actions</th></tr></thead><tbody id="routesTable"></tbody></table></div></div>
+ <div class="card" id="routePreviewCard" style="margin-top:16px">
+  <div class="cardtitle"><h3>Route Optimization Preview</h3><span>Estimated straight-line route — not road navigation.</span></div>
+  <div class="filters">
+   <input id="routeStartLat" type="number" step="any" min="-90" max="90" placeholder="Start latitude (required)">
+   <input id="routeStartLon" type="number" step="any" min="-180" max="180" placeholder="Start longitude (required)">
+   <input id="routeMinFill" type="number" step="1" min="0" max="100" value="70" placeholder="Min fill %">
+   <input id="routeLimit" type="number" step="1" min="1" max="100" value="30" placeholder="Max stops">
+   <button class="btn secondary" type="button" id="routeUseLocationBtn">Use my location</button>
+   <button class="btn" type="button" id="previewRouteBtn">Preview Collection Route</button>
+  </div>
+  <p class="muted" id="routePreviewSummary" aria-live="polite" style="margin:0 0 10px">Enter verified start coordinates (or use your current location once) and click Preview Collection Route. Estimated straight-line route — not road navigation.</p>
+  <div style="display:flex;gap:12px;flex-wrap:wrap;margin:0 0 10px;font-size:11px;color:var(--muted)" aria-label="Route priority legend">
+   <span><strong style="color:#e94f67">●</strong> Urgent (75+)</span>
+   <span><strong style="color:#e99a28">●</strong> High (45–74)</span>
+   <span><strong style="color:#4385ed">●</strong> Normal (20–44)</span>
+   <span><strong style="color:#0eaa91">●</strong> Low (&lt;20)</span>
+   <span><strong style="color:#111827">●</strong> Start point</span>
+  </div>
+  <div class="grid two">
+   <div><div class="mapmock" id="adminRoutePreviewMap" style="height:290px"><p>Click Preview Collection Route to visualize ordered stops.</p></div></div>
+   <div class="binlist" id="routePreviewStops"><p class="muted">No route preview generated yet.</p></div>
+  </div>
+ </div>
 </section>
 
 <section class="section" id="priority">
@@ -372,9 +401,9 @@ tbody tr:hover {
 </section>
 
 <section class="section" id="hotspots">
- <div class="sectionhead"><div><h2>Hotspot Detection</h2><p>Report density grouped from recent submissions.</p></div><button class="btn secondary" id="refreshHotspots">Refresh</button></div>
+ <div class="sectionhead"><div><h2>Hotspot Detection</h2><p>Explainable geographic clusters from recent, geocoded waste reports.</p><p class="muted" id="hotspotMetadata">Loading 30 day window · 250 m radius</p></div><button class="btn secondary" id="refreshHotspots">Refresh</button></div>
  <div class="grid stats"><div class="card"><div class="statlabel">Detected hotspots</div><div class="statnum">—</div></div><div class="card"><div class="statlabel">Reports in hotspots</div><div class="statnum">—</div></div><div class="card"><div class="statlabel">Repeat complaint rate</div><div class="statnum">Unavailable</div></div><div class="card"><div class="statlabel">Suggested actions</div><div class="statnum">Unavailable</div></div></div>
- <div class="grid two" style="margin-top:16px"><div class="card"><div class="cardtitle"><h3>Hotspot map</h3><span>OpenStreetMap</span></div><div class="mapmock" id="adminHotspotMap"><p>Map requires report coordinates.</p></div></div><div class="card"><div class="cardtitle"><h3>Detected hotspots</h3><span>Last 30 days</span></div><div class="binlist" id="hotspotList"></div></div></div>
+  <div class="grid two" style="margin-top:16px"><div class="card"><div class="cardtitle"><h3>Hotspot map</h3><span>OpenStreetMap</span></div><div style="display:flex;gap:10px;flex-wrap:wrap;margin:0 0 10px;font-size:11px;color:var(--muted)"><span>🟢 Low</span><span>🟡 Medium</span><span>🟠 High</span><span>🔴 Critical</span><span><strong style="color:#4385ed">●</strong> Waste report</span></div><div class="mapmock" id="adminHotspotMap"><p>Map requires recent reports with valid coordinates.</p></div><p class="muted" id="adminHotspotMapMeta" style="margin:8px 0 0" aria-live="polite"></p></div><div class="card"><div class="cardtitle"><h3>Detected hotspots</h3><span>Last 30 days</span></div><div class="binlist" id="hotspotList"></div></div></div>
 </section>
 
 <section class="section" id="analytics">
@@ -382,6 +411,20 @@ tbody tr:hover {
  <div class="grid stats"><div class="card"><div class="statlabel">Collected mass (kg, last 30 days)</div><div class="statnum">—</div></div><div class="card"><div class="statlabel">Circularity score</div><div class="statnum">—</div></div><div class="card"><div class="statlabel">Reports in aggregate</div><div class="statnum">—</div></div><div class="card"><div class="statlabel">Unknown-unit collection records</div><div class="statnum">—</div></div></div>
  <div class="grid two" style="margin-top:16px"><div class="card"><div class="cardtitle"><h3>Collected mass (kg) by date</h3><span>Last 30 days</span></div><div class="chartbox"><canvas id="collectionChart"></canvas></div></div><div class="card"><div class="cardtitle"><h3>Report categories</h3><span>Database records</span></div><div class="chartbox"><canvas id="categoryChart"></canvas></div></div></div>
  <div class="grid two" style="margin-top:16px"><div class="card"><div class="cardtitle"><h3>Collected mass trend</h3><span>Kilograms</span></div><div class="chartbox"><canvas id="wasteChart"></canvas></div></div><div class="card"><div class="cardtitle"><h3>Report status totals</h3><span>Database records</span></div><div class="chartbox"><canvas id="performanceChart"></canvas></div></div></div>
+ <div id="recyclingPerformanceSection" style="margin-top:24px">
+  <div class="sectionhead"><div><h2>Recycling Performance Analytics</h2><p>Calculated separately from Circularity Score using kg-only records and collection timestamps. Composting is not combined with recycling.</p></div><span class="status neutral" id="recyclingPerfStatus">Loading…</span></div>
+  <div id="recyclingWarnings" class="card muted" style="display:none;margin-bottom:16px;border-color:#e99a28;color:#9a6414;background:#fff8ec"></div>
+  <div class="grid stats">
+   <div class="card"><div class="statlabel">Total collected mass (kg)</div><div class="statnum" id="rpCollectedKg">—</div><div class="muted" id="rpCollectionCount">All kg collection records</div></div>
+   <div class="card"><div class="statlabel">Processed recycled mass (kg)</div><div class="statnum" id="rpProcessedKg">—</div><div class="muted" id="rpUnprocessedKg">Unprocessed excluded</div></div>
+   <div class="card"><div class="statlabel">Recycling rate</div><div class="statnum" id="rpRate">—</div><div class="muted" id="rpRateNote">Processed ÷ collected × 100</div></div>
+   <div class="card"><div class="statlabel">Processed / Unprocessed</div><div class="statnum" id="rpRecordCounts">—</div><div class="muted" id="rpUnknownUnits">Unknown units: —</div></div>
+  </div>
+  <div class="grid two" style="margin-top:16px">
+   <div class="card"><div class="cardtitle"><h3>Category-wise recycling performance</h3><span>Processed vs unprocessed (kg)</span></div><div class="chartbox" id="rpCategoryChartWrap"><canvas id="recyclingCategoryPerfChart"></canvas></div><p class="muted" id="rpCategoryEmpty" style="display:none;margin:12px 0 0">No kg recycling records available yet.</p></div>
+   <div class="card"><div class="cardtitle"><h3>Recycling trend</h3><div style="display:flex;gap:6px"><button class="btn small" type="button" id="rpTrendDailyBtn">Daily</button><button class="btn small secondary" type="button" id="rpTrendWeeklyBtn">Weekly</button></div></div><div class="chartbox" id="rpTrendChartWrap"><canvas id="recyclingTrendChart"></canvas></div><p class="muted" id="rpTrendEmpty" style="display:none;margin:12px 0 0">No dated collection or recycling records available yet.</p></div>
+  </div>
+ </div>
 </section>
 
 <section class="section" id="settings">

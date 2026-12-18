@@ -1,5 +1,5 @@
 import math
-
+import random
 from flask import Blueprint, jsonify, request
 
 from backend.auth import roles_required
@@ -85,3 +85,68 @@ def add_bin_reading(bin_id):
             "SELECT id, bin_id, fill_level, source, recorded_at FROM bin_readings WHERE id = last_insert_rowid()"
         ).fetchone()
     return jsonify(dict(reading)), 201
+
+
+@bins_bp.post("/simulate")
+@roles_required("admin")
+def simulate_bins():
+    """Generate simulated readings for all simulated smart bins."""
+
+    with db_connection() as connection:
+        bins = connection.execute(
+            """
+            SELECT id, location, fill_level
+            FROM smart_bins
+            WHERE reading_source = 'simulated'
+            ORDER BY id
+            """
+        ).fetchall()
+
+        results = []
+
+        for bin_data in bins:
+            old_fill = float(bin_data["fill_level"] or 0)
+
+            increase = random.uniform(1.0, 5.0)
+            new_fill = round(min(100.0, old_fill + increase), 1)
+
+            status = (
+                "critical" if new_fill >= 90
+                else "high" if new_fill >= 75
+                else "normal"
+            )
+
+            connection.execute(
+                """
+                INSERT INTO bin_readings (bin_id, fill_level, source)
+                VALUES (?, ?, 'simulated')
+                """,
+                (bin_data["id"], new_fill),
+            )
+
+            connection.execute(
+                """
+                UPDATE smart_bins
+                SET fill_level = ?,
+                    status = ?,
+                    reading_source = 'simulated',
+                    reading_at = CURRENT_TIMESTAMP
+                WHERE id = ?
+                """,
+                (new_fill, status, bin_data["id"]),
+            )
+
+            results.append({
+                "bin_id": bin_data["id"],
+                "location": bin_data["location"],
+                "previous_fill": old_fill,
+                "current_fill": new_fill,
+                "status": status,
+            })
+
+    return jsonify({
+        "message": "Simulated readings generated successfully.",
+        "source": "simulated",
+        "bins_updated": len(results),
+        "items": results,
+    }), 200

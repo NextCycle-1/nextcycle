@@ -7,6 +7,7 @@ from flask import Flask, jsonify, redirect, render_template, request, url_for
 
 from backend.auth import auth_bp, csrf_before_request, current_user
 from backend.config import Config
+from backend.services.image_classifier import classify_image
 from backend.database import initialize_database
 from backend.routes.analytics import analytics_bp
 from backend.routes.assignments import assignments_bp
@@ -25,6 +26,9 @@ def create_app(test_config=None):
     app.config.from_object(Config)
     if test_config:
         app.config.update(test_config)
+
+    if not app.config.get("TESTING"):
+        app.config.setdefault("IMAGE_CLASSIFIER", classify_image)
 
     if not app.config.get("SECRET_KEY"):
         if os.environ.get("ECOSORT_ENV", "development") == "production":

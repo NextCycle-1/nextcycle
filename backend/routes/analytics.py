@@ -1,14 +1,24 @@
 import math
 
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, current_app, jsonify, request
 
 from backend.auth import roles_required
 from backend.database import db_connection
 from backend.services.insights import detect_hotspots, get_circularity_score
+from backend.services.bin_prediction import get_bin_fill_predictions
 from backend.services.priority import get_ecopriority_queue
 from backend.services.operations import forecast_report_volume, plan_collection_route
+from backend.services.recycling_analytics import get_recycling_performance
 
 analytics_bp = Blueprint("analytics", __name__, url_prefix="/api/v1/admin")
+
+
+@analytics_bp.get("/bin-predictions")
+@roles_required("admin")
+def bin_predictions():
+    with db_connection() as connection:
+        items = get_bin_fill_predictions(connection)
+    return jsonify({"items": items, "method": "linear_fill_trend_v1", "source": "bin_readings"})
 
 
 @analytics_bp.get("/ecopriority")
@@ -22,10 +32,18 @@ def ecopriority():
 @analytics_bp.get("/hotspots")
 @roles_required("admin")
 def hotspots():
+    radius_meters = current_app.config.get("HOTSPOT_CLUSTER_RADIUS_METERS", 250.0)
     with db_connection() as connection:
-        items = detect_hotspots(connection)
-    return jsonify({"items": items, "lookback_days": 30,
-                    "minimum_reports": 3, "method": "report_density_v1"})
+        items = detect_hotspots(connection, radius_meters=radius_meters)
+    return jsonify({
+        "items": items,
+        "status": "available" if items else "insufficient_data",
+        "clustering_radius_meters": radius_meters,
+        "lookback_days": 30,
+        "minimum_reports": 3,
+        "method": "haversine_connected_components_v1",
+        "source": "geocoded_waste_reports",
+    })
 
 
 @analytics_bp.get("/circularity")
@@ -34,6 +52,14 @@ def circularity():
     with db_connection() as connection:
         score = get_circularity_score(connection)
     return jsonify(score)
+
+
+@analytics_bp.get("/recycling-performance")
+@roles_required("admin")
+def recycling_performance():
+    with db_connection() as connection:
+        result = get_recycling_performance(connection)
+    return jsonify(result)
 
 
 @analytics_bp.get("/route-plan")

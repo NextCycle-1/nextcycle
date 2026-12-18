@@ -1,38 +1,199 @@
-"""Data-backed hotspot and circularity calculations."""
+"""Data-backed geospatial hotspot and circularity calculations."""
+
+from datetime import datetime, timedelta, timezone
+import hashlib
+import math
 
 
-def detect_hotspots(connection, minimum_reports=3):
-    """Group submitted reports into coarse map cells or normalized locations."""
+HOTSPOT_RADIUS_METERS = 250.0
+HOTSPOT_LOOKBACK_DAYS = 30
+HOTSPOT_MINIMUM_REPORTS = 3
+EARTH_RADIUS_METERS = 6_371_000.0
+
+
+def _parse_report_time(value):
+    if not isinstance(value, str) or not value.strip():
+        return None
+    try:
+        parsed = datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed.astimezone(timezone.utc)
+
+
+def _valid_coordinates(latitude, longitude):
+    try:
+        lat, lon = float(latitude), float(longitude)
+    except (TypeError, ValueError):
+        return None
+    if not (math.isfinite(lat) and math.isfinite(lon)
+            and -90 <= lat <= 90 and -180 <= lon <= 180):
+        return None
+    return lat, lon
+
+
+def _haversine_meters(first, second):
+    lat1, lon1 = map(math.radians, first)
+    lat2, lon2 = map(math.radians, second)
+    dlat, dlon = lat2 - lat1, lon2 - lon1
+    haversine = math.sin(dlat / 2) ** 2 + math.cos(lat1) * math.cos(lat2) * math.sin(dlon / 2) ** 2
+    return 2 * EARTH_RADIUS_METERS * math.asin(math.sqrt(min(1.0, haversine)))
+
+
+def _cluster_indices(points, radius_meters):
+    """Return connected components where each edge is within the radius."""
+    parents = list(range(len(points)))
+
+    def find(index):
+        while parents[index] != index:
+            parents[index] = parents[parents[index]]
+            index = parents[index]
+        return index
+
+    for right in range(len(points)):
+        for left in range(right):
+            if _haversine_meters(points[left]["coordinates"], points[right]["coordinates"]) <= radius_meters:
+                root_left, root_right = find(left), find(right)
+                if root_left != root_right:
+                    parents[root_right] = root_left
+
+    groups = {}
+    for index in range(len(points)):
+        groups.setdefault(find(index), []).append(points[index])
+    return list(groups.values())
+
+
+def _centroid(reports):
+    # Average unit vectors so longitude remains correct around the antimeridian.
+    vectors = []
+    for report in reports:
+        lat, lon = map(math.radians, report["coordinates"])
+        vectors.append((math.cos(lat) * math.cos(lon), math.cos(lat) * math.sin(lon), math.sin(lat)))
+    x = sum(vector[0] for vector in vectors)
+    y = sum(vector[1] for vector in vectors)
+    z = sum(vector[2] for vector in vectors)
+    longitude = math.degrees(math.atan2(y, x))
+    latitude = math.degrees(math.atan2(z, math.hypot(x, y)))
+    return round(latitude, 6), round(longitude, 6)
+
+
+def _severity(report_count, newest, now):
+    age_hours = max(0.0, (now - newest).total_seconds() / 3600)
+    frequency_points = min(50, report_count * 5)
+    if age_hours <= 24:
+        recency_points, recency_label = 50, "within the last 24 hours"
+    elif age_hours <= 72:
+        recency_points, recency_label = 35, "within the last 3 days"
+    elif age_hours <= 24 * 7:
+        recency_points, recency_label = 20, "within the last 7 days"
+    else:
+        recency_points, recency_label = 5, "more than 7 days ago"
+    score = frequency_points + recency_points
+    severity = "critical" if score >= 85 else "high" if score >= 65 else "medium" if score >= 45 else "low"
+    explanation = (
+        f"{report_count} reports contribute {frequency_points}/50 frequency points; "
+        f"the newest is {recency_label} ({recency_points}/50 recency points), "
+        f"for a rule-based score of {score}/100 ({severity} severity)."
+    )
+    return severity, score, explanation
+
+
+def detect_hotspots(connection, minimum_reports=HOTSPOT_MINIMUM_REPORTS,
+                    radius_meters=HOTSPOT_RADIUS_METERS,
+                    lookback_days=HOTSPOT_LOOKBACK_DAYS, now=None):
+    """Cluster recent, geocoded reports by Haversine distance.
+
+    Components use single-linkage connectivity: reports join when connected by
+    one or more pairwise links no longer than ``radius_meters``. Consequently,
+    a cluster's full diameter may exceed the configured radius.
+    """
+    try:
+        radius_meters = float(radius_meters)
+        lookback_days = int(lookback_days)
+        minimum_reports = int(minimum_reports)
+    except (TypeError, ValueError):
+        raise ValueError("Hotspot radius, lookback, and minimum report count must be numeric.")
+    if not math.isfinite(radius_meters) or radius_meters <= 0 or lookback_days <= 0 or minimum_reports <= 0:
+        raise ValueError("Hotspot radius, lookback, and minimum report count must be positive.")
+
+    now = now or datetime.now(timezone.utc)
+    if now.tzinfo is None:
+        now = now.replace(tzinfo=timezone.utc)
+    now = now.astimezone(timezone.utc)
+    cutoff = now - timedelta(days=lookback_days)
+    sqlite_now = now.strftime("%Y-%m-%d %H:%M:%S")
+    sqlite_cutoff = cutoff.strftime("%Y-%m-%d %H:%M:%S")
     rows = connection.execute(
         """
-        SELECT id, location, latitude, longitude, status, created_at
-          FROM waste_records
-         WHERE created_at >= datetime('now', '-30 days')
-        """
+        SELECT w.id, w.location, w.latitude, w.longitude, w.status, w.created_at,
+               w.category_id, c.name AS category_name
+          FROM waste_records AS w
+          LEFT JOIN waste_categories AS c ON c.id = w.category_id
+         WHERE datetime(w.created_at) >= datetime(?)
+           AND datetime(w.created_at) <= datetime(?)
+         ORDER BY w.id
+        """,
+        (sqlite_cutoff, sqlite_now),
     ).fetchall()
-    groups = {}
+
+    points = []
     for row in rows:
-        item = dict(row)
-        lat, lon = item.get("latitude"), item.get("longitude")
-        if lat is not None and lon is not None:
-            key = ("geo", round(float(lat), 3), round(float(lon), 3))
-        else:
-            location = " ".join((item.get("location") or "").casefold().split())
-            if not location:
-                continue
-            key = ("location", location)
-        group = groups.setdefault(key, {
-            "location": item.get("location"), "latitude": lat, "longitude": lon,
-            "report_count": 0, "pending_count": 0, "report_ids": [],
+        coordinates = _valid_coordinates(row["latitude"], row["longitude"])
+        timestamp = _parse_report_time(row["created_at"])
+        if coordinates is None or timestamp is None:
+            continue
+        report = dict(row)
+        report["coordinates"] = coordinates
+        report["parsed_time"] = timestamp
+        points.append(report)
+
+    hotspots = []
+    for reports in _cluster_indices(points, radius_meters):
+        if len(reports) < minimum_reports:
+            continue
+        latitude, longitude = _centroid(reports)
+        timestamps = [report["parsed_time"] for report in reports]
+        oldest = min(timestamps)
+        newest = max(timestamps)
+        severity, severity_score, explanation = _severity(len(reports), newest, now)
+        category_counts = {}
+        pending_count = 0
+        for report in reports:
+            if report["status"] == "pending":
+                pending_count += 1
+            category_id = report["category_id"]
+            category_name = report["category_name"]
+            if category_id is not None and category_name:
+                item = category_counts.setdefault(category_id, {"category_id": category_id,
+                                                                  "name": category_name,
+                                                                  "report_count": 0})
+                item["report_count"] += 1
+        report_ids = sorted(report["id"] for report in reports)
+        signature = ",".join(str(report_id) for report_id in report_ids).encode("ascii")
+        hotspot_id = "hotspot-" + hashlib.sha256(signature).hexdigest()[:16]
+        hotspots.append({
+            "hotspot_id": hotspot_id,
+            "location": f"Geographic cluster near {latitude:.5f}, {longitude:.5f}",
+            "latitude": latitude,
+            "longitude": longitude,
+            "report_count": len(reports),
+            "pending_count": pending_count,
+            "report_ids": report_ids,
+            "waste_categories": sorted(category_counts.values(),
+                                        key=lambda category: (-category["report_count"], category["name"].casefold())),
+            "most_recent_report_at": max(reports, key=lambda report: report["parsed_time"])["created_at"],
+            "oldest_report_at": min(reports, key=lambda report: report["parsed_time"])["created_at"],
+            "severity": severity,
+            "severity_score": severity_score,
+            "explanation": explanation,
+            "intensity": round(severity_score / 100, 2),
         })
-        group["report_count"] += 1
-        group["pending_count"] += int(item.get("status") == "pending")
-        group["report_ids"].append(item["id"])
-    hotspots = [
-        {**group, "intensity": round(min(1.0, group["report_count"] / (minimum_reports * 2)), 2)}
-        for group in groups.values() if group["report_count"] >= minimum_reports
-    ]
-    return sorted(hotspots, key=lambda h: (h["pending_count"], h["report_count"]), reverse=True)
+    return sorted(hotspots, key=lambda hotspot: (
+        {"critical": 0, "high": 1, "medium": 2, "low": 3}[hotspot["severity"]],
+        -hotspot["report_count"], hotspot["hotspot_id"],
+    ))
 
 
 def get_circularity_score(connection):

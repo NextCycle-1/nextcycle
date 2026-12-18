@@ -62,7 +62,7 @@ Importing `backend.app` alone does not initialize the database.
 | `PATCH /api/v1/admin/workers/{id}/active` | Admin | Activate/deactivate worker |
 | `POST /api/v1/admin/recycling-records` | Admin | Record recycling quantity (kg) and status |
 | `GET /api/v1/admin/ecopriority` | Admin | Explainable rule-based priority queue |
-| `GET /api/v1/admin/hotspots` | Admin | Report density hotspots from the last 30 days |
+| `GET /api/v1/admin/hotspots` | Admin | Explainable geographic clusters from geocoded reports in the last 30 days |
 | `GET /api/v1/admin/circularity` | Admin | Recycled kg / collected kg, with data quality state |
 | `GET /api/v1/admin/route-plan?latitude=&longitude=&minimum_fill=` | Admin | Route order preview for geocoded bins |
 | `GET /api/v1/admin/waste-forecast` | Admin | Four-week report-volume trend forecast when enough history exists |
@@ -85,8 +85,39 @@ random server-generated names outside the static frontend directory.
 - **EcoPriority:** fill level contributes up to 65 points; pending reports linked to the
   bin contribute up to 25; wait time contributes up to 10. The response includes factors
   and `method: rule_based_v1`.
-- **Hotspots:** reports in the last 30 days are grouped by rounded coordinates (about
-  100 m cells) or normalized location text. Three reports are required to emit a hotspot.
+- **Hotspots:** reports in the last 30 days with valid coordinates are clustered by
+  Haversine distance. A connected pair is joined when it is within 250 m, and a cluster
+  must contain at least three reports. Severity is a transparent 0–100 score: up to 50
+  points for report frequency and up to 50 for how recently its newest report was filed.
+  This is rule-based geospatial clustering, not an AI/ML prediction.
+
+Example response:
+
+```json
+{
+  "status": "available",
+  "clustering_radius_meters": 250.0,
+  "lookback_days": 30,
+  "minimum_reports": 3,
+  "method": "haversine_connected_components_v1",
+  "source": "geocoded_waste_reports",
+  "items": [{
+    "hotspot_id": "hotspot-1a2b3c4d5e6f7890",
+    "latitude": 19.2,
+    "longitude": 73.1,
+    "report_count": 3,
+    "waste_categories": [{"category_id": 1, "name": "Plastic", "report_count": 2}],
+    "oldest_report_at": "2026-12-18 09:00:00",
+    "most_recent_report_at": "2026-12-18 11:00:00",
+    "severity": "high",
+    "severity_score": 65,
+    "explanation": "3 reports contribute 15/50 frequency points; ..."
+  }]
+}
+```
+When no cluster meets the minimum, `items` is empty and `status` is
+`insufficient_data`. The 250 m radius can be overridden through the Flask
+`HOTSPOT_CLUSTER_RADIUS_METERS` configuration value.
 - **Circularity:** processed recycled mass divided by collected mass. The score is null
   when there is insufficient mass data, legacy unit metadata is missing, or recycled
   mass exceeds collected mass.

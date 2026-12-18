@@ -2,9 +2,133 @@ document.addEventListener("DOMContentLoaded", () => {
     const api = window.NextCycleAPI;
     const $ = id => document.getElementById(id);
     const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-    const state = { tasks: [], records: [], selected: null };
+    const state = { tasks: [], records: [], selected: null, workerLocation: null, routeMap: null, routeLayer: null, workerMarker: null };
     const toast = message => { const node = $("toast"); node.textContent = message; node.classList.remove("hidden"); setTimeout(() => node.classList.add("hidden"), 3000); };
     const statusText = s => String(s || "unknown").replaceAll("_", " ");
+    const validCoords = item => {
+        if (!item || item.latitude == null || item.longitude == null || item.latitude === "" || item.longitude === "") return null;
+        const lat = Number(item.latitude);
+        const lon = Number(item.longitude);
+        if (!Number.isFinite(lat) || !Number.isFinite(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180) return null;
+        return [lat, lon];
+    };
+    const sortRouteTasks = tasks => [...tasks].sort((a, b) => {
+        const aHasOrder = a.route_order != null && a.route_order !== "" && Number.isFinite(Number(a.route_order));
+        const bHasOrder = b.route_order != null && b.route_order !== "" && Number.isFinite(Number(b.route_order));
+        if (aHasOrder !== bHasOrder) return aHasOrder ? -1 : 1;
+        if (aHasOrder && Number(a.route_order) !== Number(b.route_order)) return Number(a.route_order) - Number(b.route_order);
+        const aSched = String(a.scheduled_for || "");
+        const bSched = String(b.scheduled_for || "");
+        if (aSched !== bSched) {
+            if (!aSched) return 1;
+            if (!bSched) return -1;
+            return aSched.localeCompare(bSched);
+        }
+        return Number(a.id) - Number(b.id);
+    });
+    const stopColor = status => {
+        if (status === "completed") return "#0eaa91";
+        if (status === "in_progress") return "#4385ed";
+        return "#e99a28";
+    };
+    const geolocationErrorMessage = error => {
+        if (!error) return "Could not retrieve your location.";
+        if (error.code === 1) return "Location permission was denied.";
+        if (error.code === 2) return "Current location is unavailable.";
+        if (error.code === 3) return "Location request timed out.";
+        return "Could not retrieve your location.";
+    };
+
+    function renderRouteMap() {
+        const mapNode = $("workerRouteMap");
+        const meta = $("workerRouteMapMeta");
+        if (!mapNode) return;
+        const routeTasks = sortRouteTasks(state.tasks.filter(t => t.status !== "cancelled"));
+        const mappedStops = routeTasks
+            .map((task, idx) => ({ task, stopNumber: idx + 1, coords: validCoords(task) }))
+            .filter(entry => entry.coords !== null);
+        const missingStops = routeTasks.length - mappedStops.length;
+        const workerCoords = state.workerLocation ? validCoords(state.workerLocation) : null;
+
+        if (!window.L) {
+            if (meta) meta.textContent = "Map library unavailable. Use Open Route in Maps for navigation.";
+            return;
+        }
+        if (!mappedStops.length && !workerCoords) {
+            if (state.routeLayer) state.routeLayer.clearLayers();
+            if (meta) {
+                meta.textContent = routeTasks.length
+                    ? `No assigned stops have valid coordinates (${missingStops} stop(s) without valid coordinates).`
+                    : "No active or completed stops assigned.";
+            }
+            return;
+        }
+
+        if (!state.routeMap) {
+            const initial = mappedStops[0]?.coords || workerCoords;
+            state.routeMap = L.map(mapNode).setView(initial, 13);
+            L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+                maxZoom: 19,
+                attribution: "© OpenStreetMap contributors"
+            }).addTo(state.routeMap);
+            state.routeLayer = L.layerGroup().addTo(state.routeMap);
+            setTimeout(() => state.routeMap.invalidateSize(), 50);
+        }
+
+        state.routeLayer.clearLayers();
+        const bounds = [];
+        const lineCoords = [];
+
+        mappedStops.forEach(({ task, stopNumber, coords }) => {
+            bounds.push(coords);
+            lineCoords.push(coords);
+            const color = stopColor(task.status);
+            const label = task.status === "assigned" && task.accepted_at ? "accepted" : statusText(task.status);
+            const icon = L.divIcon({
+                className: "route-stop-marker",
+                html: `<span class="route-stop-pin" style="background:${color}">${stopNumber}</span>`,
+                iconSize: [28, 28],
+                iconAnchor: [14, 14]
+            });
+            const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${coords[0]},${coords[1]}`)}`;
+            const popup = `<strong>Stop ${stopNumber} · Assignment #${Number(task.id)}</strong>`
+                + `<br>${esc(task.bin_location || `Bin #${task.bin_id}`)}`
+                + `<br>Status: ${esc(label)}`
+                + (task.route_order != null ? `<br>Route order: ${Number(task.route_order)}` : "")
+                + `<br>Scheduled: ${esc(task.scheduled_for || "Not scheduled")}`
+                + `<br><a target="_blank" rel="noopener" href="${mapsUrl}">Open in Google Maps</a>`;
+            L.marker(coords, { icon }).addTo(state.routeLayer).bindPopup(popup);
+        });
+
+        if (lineCoords.length > 1) {
+            L.polyline(lineCoords, {
+                color: "#0eaa91",
+                weight: 3,
+                dashArray: "6, 8",
+                opacity: 0.85
+            }).addTo(state.routeLayer);
+        }
+
+        if (workerCoords) {
+            bounds.push(workerCoords);
+            state.workerMarker = L.circleMarker(workerCoords, {
+                radius: 8,
+                color: "#ffffff",
+                weight: 2,
+                fillColor: "#111827",
+                fillOpacity: 1
+            }).addTo(state.routeLayer).bindPopup("Your current location");
+        }
+
+        if (bounds.length > 1) state.routeMap.fitBounds(bounds, { padding: [24, 24] });
+        else if (bounds.length === 1) state.routeMap.setView(bounds[0], 14);
+        setTimeout(() => state.routeMap.invalidateSize(), 50);
+
+        if (meta) {
+            meta.textContent = `Showing ${mappedStops.length} of ${routeTasks.length} stop(s) (cancelled excluded, straight-line sequence)`
+                + (missingStops ? ` · ${missingStops} without valid coordinates.` : ".");
+        }
+    }
     if (window.lucide) window.lucide.createIcons();
     document.querySelectorAll(".logout-btn").forEach(link => { link.href = "#"; link.dataset.logout = "true"; });
     $("today").textContent = new Date().toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
@@ -13,22 +137,28 @@ document.addEventListener("DOMContentLoaded", () => {
         $("taskList").innerHTML = '<div class="loading">Loading assignments…</div>';
         try {
             const [tasks, summary] = await Promise.all([api.request("/assignments"), api.request("/worker/dashboard")]);
-            state.tasks = tasks;
-            $("assignedCount").textContent = summary.assignments?.assigned ?? 0;
-            $("completedCount").textContent = state.tasks.filter(t => t.status === "completed").length;
-            $("pendingCount").textContent = summary.assignments?.in_progress ?? 0;
-            $("inProgressCount").textContent = summary.assignments?.in_progress ?? 0;
-            $("routeStops").textContent = state.tasks.length;
-            const completed = state.tasks.filter(t => t.status === "completed").length;
+            state.tasks = sortRouteTasks(Array.isArray(tasks) ? tasks : []);
+            const routeTasks = state.tasks.filter(t => t.status !== "cancelled");
+            const assigned = summary.assignments?.assigned ?? routeTasks.filter(t => t.status === "assigned").length;
+            const inProgress = summary.assignments?.in_progress ?? routeTasks.filter(t => t.status === "in_progress").length;
+            const completed = routeTasks.filter(t => t.status === "completed").length;
+            $("assignedCount").textContent = assigned;
+            $("completedCount").textContent = completed;
+            $("pendingCount").textContent = assigned;
+            $("inProgressCount").textContent = inProgress;
+            $("routeStops").textContent = routeTasks.length;
             $("routeCompleted").textContent = completed;
-            const percent = state.tasks.length ? Math.round(completed * 100 / state.tasks.length) : 0;
+            const percent = routeTasks.length ? Math.round(completed * 100 / routeTasks.length) : 0;
+            const inProgressPercent = routeTasks.length ? Math.round(inProgress * 100 / routeTasks.length) : 0;
             $("routePercent").textContent = `${percent}%`;
-            $("routeProgressLabel").textContent = `${completed} of ${state.tasks.length} assignments completed`;
+            $("routeProgressLabel").textContent = `${completed} of ${routeTasks.length} assignments completed`;
             $("routeProgressBar").style.width = `${percent}%`;
             $("pickupPercent").textContent = `${percent}%`;
             $("pickupBar").style.width = `${percent}%`;
+            if ($("inProgressBar")) $("inProgressBar").style.width = `${inProgressPercent}%`;
             $("dataLabel").textContent = "Live assignments from your account";
             renderTasks();
+            renderRouteMap();
         } catch (error) {
             $("taskList").innerHTML = `<div class="empty-state">Could not load assignments: ${esc(error.message)}</div>`;
             $("dataLabel").textContent = "Assignments unavailable";
@@ -87,10 +217,44 @@ document.addEventListener("DOMContentLoaded", () => {
     window.loadRecords = loadRecords;
     window.showDetails = showDetails;
     window.openRoute = () => {
-        const destinations = state.tasks.filter(t => !["completed", "cancelled"].includes(t.status)).map(t => t.bin_location).filter(Boolean);
+        const destinations = sortRouteTasks(state.tasks.filter(t => !["completed", "cancelled"].includes(t.status)))
+            .map(t => {
+                const coords = validCoords(t);
+                return coords ? `${coords[0]},${coords[1]}` : t.bin_location;
+            })
+            .filter(Boolean);
         if (!destinations.length) { toast("There are no active assignment locations."); return; }
         window.open(`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(destinations.at(-1))}&waypoints=${encodeURIComponent(destinations.slice(0, -1).join("|"))}`, "_blank", "noopener");
     };
+    const locateButton = $("workerLocateBtn");
+    if (locateButton) {
+        locateButton.addEventListener("click", () => {
+            const status = $("workerLocationStatus");
+            if (!navigator.geolocation) {
+                if (status) status.textContent = "Location is unavailable in this browser.";
+                return;
+            }
+            locateButton.disabled = true;
+            if (status) status.textContent = "Retrieving your current location…";
+            navigator.geolocation.getCurrentPosition(position => {
+                locateButton.disabled = false;
+                const coords = validCoords({
+                    latitude: position.coords.latitude,
+                    longitude: position.coords.longitude
+                });
+                if (!coords) {
+                    if (status) status.textContent = "Received invalid coordinates from your browser.";
+                    return;
+                }
+                state.workerLocation = { latitude: coords[0], longitude: coords[1] };
+                if (status) status.textContent = `Current location shown: ${coords[0].toFixed(5)}, ${coords[1].toFixed(5)} (one-time reading).`;
+                renderRouteMap();
+            }, error => {
+                locateButton.disabled = false;
+                if (status) status.textContent = geolocationErrorMessage(error);
+            }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 });
+        });
+    }
     window.renderTasks = renderTasks;
     $("taskSearch").addEventListener("input", renderTasks);
     $("statusFilter").addEventListener("change", renderTasks);

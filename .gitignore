@@ -9,6 +9,13 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 .mypy_cache/
+.ruff_cache/
+.tox/
+.cache/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
 
 # Local secrets and environment files
 .env
@@ -19,6 +26,8 @@ __pycache__/
 /uploads/
 uploads/
 *.log
+*.log.*
+*.pid
 
 # Local SQLite databases and snapshots (schema/migrations remain tracked)
 *.db
@@ -26,8 +35,15 @@ uploads/
 *.db.bak
 *.sqlite
 *.sqlite3
+*.sqlite-*
+*.sqlite3-*
+*.db-wal
+*.db-shm
 
 # Temporary/editor files
+.idea/
+.vs/
+.history/
 *.tmp
 *.temp
 *.swp
@@ -35,3 +51,5 @@ uploads/
 *.orig
 *.rej
 *~
+.DS_Store
+Thumbs.db

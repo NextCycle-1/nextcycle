@@ -1,5 +1,6 @@
 import math
 import secrets
+import tempfile
 from pathlib import Path
 
 from flask import Blueprint, current_app, g, jsonify, request, send_file
@@ -49,6 +50,8 @@ def create_report():
         raw = payload.get(name)
         if raw in (None, ""):
             return None
+        if isinstance(raw, bool):
+            raise ValueError(f"{name} must be numeric.")
         try:
             value = float(raw)
         except (TypeError, ValueError):
@@ -60,6 +63,8 @@ def create_report():
     try:
         latitude = optional_number("latitude", -90, 90)
         longitude = optional_number("longitude", -180, 180)
+        if (latitude is None) != (longitude is None):
+            raise ValueError("Provide both latitude and longitude together.")
         category_id = optional_number("category_id", 1, 2**31 - 1)
         bin_id = optional_number("bin_id", 1, 2**31 - 1)
     except ValueError as exc:
@@ -289,3 +294,105 @@ def classify_report_image(report_id):
     return jsonify({"id": classification_id, "report_id": report_id,
                     "category_id": category_id, "confidence": confidence,
                     "method": method, "model_version": model_version}), 201
+
+
+@reports_bp.post("/scan-image")
+@roles_required("citizen")
+def scan_image():
+    """Classify an uploaded image for the signed-in citizen without saving a report."""
+    adapter = current_app.config.get("IMAGE_CLASSIFIER")
+    if not callable(adapter):
+        return jsonify({"error": {"code": "image_model_unavailable",
+                                  "message": "No image classifier is configured."}}), 503
+    upload = request.files.get("image")
+    if not upload or not upload.filename:
+        return jsonify({"error": {"message": "Choose an image to scan."}}), 400
+    extension = _valid_image(upload)
+    if not extension:
+        return jsonify({"error": {"message": "Image must be a valid JPG, PNG, or WebP file."}}), 400
+
+    # The classifier service accepts a filesystem path. Use a temporary file and
+    # remove it immediately; citizen scans do not create reports or AI records.
+    with tempfile.TemporaryDirectory() as temporary_directory:
+        image_path = Path(temporary_directory) / f"scan.{extension}"
+        upload.save(image_path)
+        try:
+            prediction = adapter(image_path)
+        except Exception:
+            current_app.logger.exception("Configured citizen image classifier failed")
+            return jsonify({"error": {"code": "image_model_error",
+                                      "message": "Image classification failed."}}), 502
+    try:
+        category_id = int(prediction["category_id"])
+        confidence = float(prediction["confidence"])
+        method = str(prediction["method"])
+        if not math.isfinite(confidence) or not 0 <= confidence <= 1 or not method:
+            raise ValueError
+    except (KeyError, TypeError, ValueError):
+        return jsonify({"error": {"code": "invalid_model_response",
+                                  "message": "Image classifier returned an invalid response."}}), 502
+    with db_connection() as connection:
+        category = connection.execute(
+            "SELECT id, name FROM waste_categories WHERE id = ?", (category_id,)
+        ).fetchone()
+    if not category:
+        return jsonify({"error": {"code": "invalid_model_category",
+                                  "message": "Classifier returned an unknown category."}}), 502
+    name = category["name"].strip().casefold()
+    guidance = _disposal_guidance(name)
+    confidence_level = "low" if confidence < 0.60 else "tentative" if confidence < 0.80 else "higher_confidence"
+    return jsonify({
+        "prediction": {"category_id": category_id, "category": category["name"],
+                       "confidence": confidence, "method": method},
+        "confidence_level": confidence_level,
+        "manual_selection_required": confidence < 0.60,
+        "guidance": guidance,
+    })
+
+
+def _disposal_guidance(category_name):
+    """Localize bin colour only when a municipality is configured; none is today."""
+    recyclable = {"plastic", "paper", "cardboard", "glass", "metal"}
+    if category_name in recyclable:
+        return {
+            "stream": "Recyclable / dry waste",
+            "bin_colour": None,
+            "bin_label": "Use the locally designated dry-waste or recycling bin",
+            "instructions": ["Keep recyclable items separate from wet waste.",
+                             "Follow local collection rules for rinsing or sorting."],
+            "safety_warnings": [],
+        }
+    if category_name == "organic":
+        return {
+            "stream": "Wet waste / composting",
+            "bin_colour": None,
+            "bin_label": "Use the locally designated wet-waste or compost bin",
+            "instructions": ["Keep food and garden waste separate from dry recyclables.",
+                             "Use the municipal composting or wet-waste collection service."],
+            "safety_warnings": [],
+        }
+    if category_name == "hazardous":
+        return {
+            "stream": "Separate hazardous waste handling",
+            "bin_colour": None,
+            "bin_label": "Do not place in household dry- or wet-waste bins",
+            "instructions": ["Arrange collection through an authorised municipal or specialist service."],
+            "safety_warnings": ["Do not open, mix, crush, burn, or handle leaking or unknown material.",
+                                "Keep others away and contact local authorities or an authorised collector."],
+        }
+    if category_name in {"e-waste", "electronic waste", "electronics"}:
+        return {
+            "stream": "Separate authorised e-waste collection",
+            "bin_colour": None,
+            "bin_label": "Use an authorised e-waste collection point",
+            "instructions": ["E-waste is unsupported by this model; this is separate guidance only.",
+                             "Contact an authorised e-waste collector or municipal service."],
+            "safety_warnings": ["Do not put electronics or batteries in household recycling or general waste."],
+        }
+    return {
+        "stream": "Manual category selection required",
+        "bin_colour": None,
+        "bin_label": "Follow locally published municipal segregation guidance",
+        "instructions": ["Select the category manually before deciding how to dispose of this item."],
+        "safety_warnings": [],
+    }

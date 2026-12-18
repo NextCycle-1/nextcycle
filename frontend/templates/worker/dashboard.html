@@ -7,6 +7,8 @@
     <title>NextCycle | Driver Operations</title>
 
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
 
     <style>
@@ -657,6 +659,8 @@
             max-width: 90%;
         }
 
+        .route-stop-marker { background: transparent; border: 0; }
+        .route-stop-pin { width: 28px; height: 28px; border-radius: 50%; color: #fff; font-size: 12px; font-weight: 700; display: grid; place-items: center; border: 2px solid #fff; box-shadow: 0 2px 6px rgba(15, 23, 42, 0.3); }
         .loading {
             color: var(--muted);
             padding: 25px;
@@ -855,10 +859,25 @@
                     </div>
 
                     <br>
-                    <button class="btn btn-secondary" onclick="openRoute()">
-                        <i data-lucide="navigation"></i> Open Route in Maps
-                    </button>
+                    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+                        <button class="btn btn-secondary" type="button" onclick="openRoute()">
+                            <i data-lucide="navigation"></i> Open Route in Maps
+                        </button>
+                        <button class="btn btn-secondary" type="button" id="workerLocateBtn">
+                            <i data-lucide="locate-fixed"></i> Use my location
+                        </button>
+                    </div>
+                    <p id="workerLocationStatus" style="margin:10px 0 0;opacity:.92;font-size:12px" aria-live="polite">Optional: retrieve your current location once to view it on the map.</p>
                 </div>
+
+                <div style="display:flex;gap:14px;flex-wrap:wrap;margin:10px 0 8px;font-size:12px;color:var(--muted)" aria-label="Route stop status legend">
+                    <span><strong style="color:#e99a28">●</strong> Pending / Assigned</span>
+                    <span><strong style="color:#4385ed">●</strong> Active / In progress</span>
+                    <span><strong style="color:#0eaa91">●</strong> Completed</span>
+                    <span><strong style="color:#111827">●</strong> Your location</span>
+                </div>
+                <div id="workerRouteMap" style="height:280px;border-radius:12px;margin:8px 0;background:#e7f0ee" aria-label="Worker collection route map"></div>
+                <p id="workerRouteMapMeta" class="muted" style="margin:0 0 12px" aria-live="polite">Loading assigned stops…</p>
 
                 <div class="progress-row">
                     <div class="progress-label">
