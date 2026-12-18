@@ -1,0 +1,36 @@
+# Python environments
+venv/
+.venv/
+env/
+
+# Python bytecode and test caches
+__pycache__/
+**/__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+
+# Local secrets and environment files
+.env
+.env.*
+!.env.example
+
+# Runtime uploads and logs
+/uploads/
+*.log
+
+# Local SQLite databases and snapshots (keep schema/migration source tracked)
+*.db
+*.db-*
+*.db.bak
+*.sqlite
+*.sqlite3
+
+# Temporary/editor files
+*.tmp
+*.temp
+*.swp
+*.swo
+*.orig
+*.rej
+*~
