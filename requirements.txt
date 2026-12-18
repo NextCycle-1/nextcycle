@@ -5,3 +5,5 @@ Pillow>=10.0,<13.0
 tensorflow==2.16.1
 keras==3.3.3
 numpy==1.26.4
+
+gunicorn>=22.0,<24.0
