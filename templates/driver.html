@@ -1,0 +1,1523 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NextCycle | Driver Operations</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        :root {
+            --bg: #f4f7fb;
+            --panel: #ffffff;
+            --line: #e2e8f0;
+            --text: #172338;
+            --muted: #718096;
+            --teal: #0eaa91;
+            --blue: #4385ed;
+            --orange: #e99a28;
+            --red: #e94f67;
+            --shadow: 0 8px 30px rgba(20,35,60,.04);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: Inter, Arial, sans-serif;
+        }
+
+        button, input, select, textarea {
+            font: inherit;
+        }
+
+        button {
+            cursor: pointer;
+        }
+
+        .dark-theme {
+            --bg: #0b1120;
+            --panel: #111b2d;
+            --line: #24334a;
+            --text: #eaf1fa;
+            --muted: #91a2bb;
+            --teal: #35d0b0;
+            --blue: #6da8ff;
+            --orange: #ffb454;
+            --red: #ff6b7a;
+            --shadow: 0 8px 30px rgba(0,0,0,.12);
+        }
+
+        .driver-layout {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        .driver-sidebar {
+            width: 250px;
+            background: var(--panel);
+            border-right: 1px solid var(--line);
+            padding: 25px 16px;
+            position: fixed;
+            height: 100vh;
+            overflow-y: auto;
+            z-index: 20;
+        }
+
+        .driver-brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 0 10px 30px;
+        }
+
+        .brand-icon {
+            width: 45px;
+            height: 45px;
+            background: linear-gradient(135deg,#13b89b,#55b9e9);
+            color: white;
+            border-radius: 13px;
+            display: grid;
+            place-items: center;
+            font-size: 25px;
+        }
+
+        .driver-brand h2 {
+            font-size: 21px;
+        }
+
+        .driver-brand small {
+            font-size: 10px;
+            color: var(--muted);
+            letter-spacing: 1px;
+        }
+
+        .nav-label {
+            font-size: 10px;
+            color: var(--muted);
+            letter-spacing: 1.5px;
+            padding: 15px 12px;
+        }
+
+        .driver-nav a {
+            display: flex;
+            align-items: center;
+            gap: 13px;
+            padding: 13px;
+            margin: 5px 0;
+            border-radius: 10px;
+            text-decoration: none;
+            color: var(--muted);
+            font-size: 13px;
+            transition: .2s;
+        }
+
+        .driver-nav a:hover,
+        .driver-nav a.active {
+            background: #e6f7f3;
+            color: #078d77;
+        }
+
+        .dark-theme .driver-nav a:hover,
+        .dark-theme .driver-nav a.active {
+            background: #1b2d43;
+            color: var(--teal);
+        }
+
+        .driver-nav i {
+            width: 19px;
+        }
+
+        .sidebar-bottom {
+            margin-top: 30px;
+            padding: 15px;
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            background: var(--bg);
+        }
+
+        .sidebar-bottom small {
+            color: var(--muted);
+        }
+
+        .sidebar-bottom strong {
+            display: block;
+            margin-top: 5px;
+            font-size: 13px;
+        }
+
+        .driver-main {
+            margin-left: 250px;
+            width: calc(100% - 250px);
+            padding: 30px;
+        }
+
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .eyebrow {
+            color: var(--teal);
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+        }
+
+        .topbar h1 {
+            font-size: 29px;
+            margin: 10px 0;
+        }
+
+        .muted {
+            color: var(--muted);
+            font-size: 12px;
+            line-height: 1.6;
+        }
+
+        .top-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .top-pill,
+        .theme-btn {
+            border: 1px solid var(--line);
+            background: var(--panel);
+            color: var(--text);
+            border-radius: 11px;
+            padding: 11px 13px;
+            font-size: 12px;
+        }
+
+        .driver-profile {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: var(--panel);
+            border: 1px solid var(--line);
+            padding: 9px 12px;
+            border-radius: 12px;
+        }
+
+        .avatar {
+            width: 37px;
+            height: 37px;
+            display: grid;
+            place-items: center;
+            background: #d8f4ec;
+            color: #07866f;
+            border-radius: 10px;
+            font-weight: bold;
+        }
+
+        .driver-profile strong {
+            font-size: 12px;
+        }
+
+        .driver-profile small {
+            display: block;
+            color: var(--muted);
+            margin-top: 4px;
+            font-size: 10px;
+        }
+
+        .section-heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin: 25px 0 15px;
+        }
+
+        .section-heading h2 {
+            font-size: 18px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4,1fr);
+            gap: 16px;
+        }
+
+        .card {
+            background: var(--panel);
+            border: 1px solid var(--line);
+            border-radius: 16px;
+            padding: 22px;
+            box-shadow: var(--shadow);
+        }
+
+        .stat-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .stat-top span {
+            color: var(--muted);
+            font-size: 12px;
+        }
+
+        .stat-icon {
+            width: 39px;
+            height: 39px;
+            border-radius: 11px;
+            display: grid;
+            place-items: center;
+            background: #e4f7f2;
+            color: var(--teal);
+        }
+
+        .stat-value {
+            font-size: 29px;
+            font-weight: 750;
+            margin: 18px 0 8px;
+        }
+
+        .stat-note {
+            font-size: 11px;
+            color: var(--muted);
+        }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1.5fr 1fr;
+            gap: 18px;
+            margin-top: 20px;
+        }
+
+        .card h3 {
+            font-size: 16px;
+            margin-bottom: 8px;
+        }
+
+        .route-banner {
+            background: linear-gradient(120deg,#0d9f87,#1bafaa);
+            color: white;
+            padding: 22px;
+            border-radius: 14px;
+            margin: 20px 0;
+        }
+
+        .route-banner p {
+            opacity: .85;
+            font-size: 12px;
+            margin: 8px 0 18px;
+        }
+
+        .route-stats {
+            display: flex;
+            gap: 25px;
+            flex-wrap: wrap;
+        }
+
+        .route-stats small {
+            opacity: .8;
+            display: block;
+            margin-bottom: 5px;
+            font-size: 11px;
+        }
+
+        .route-stats strong {
+            font-size: 13px;
+        }
+
+        .btn {
+            border: 0;
+            border-radius: 9px;
+            padding: 11px 14px;
+            font-size: 12px;
+            font-weight: 650;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+        }
+
+        .btn-primary {
+            background: var(--teal);
+            color: white;
+        }
+
+        .btn-secondary {
+            background: var(--bg);
+            border: 1px solid var(--line);
+            color: var(--text);
+        }
+
+        .btn-danger {
+            background: #fff0f1;
+            color: #c43c52;
+        }
+
+        .dark-theme .btn-danger {
+            background: #3a1e2a;
+            color: #ff8295;
+        }
+
+        .progress-row {
+            margin: 20px 0;
+        }
+
+        .progress-label {
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+            font-size: 12px;
+            margin-bottom: 9px;
+        }
+
+        .progress-track {
+            height: 9px;
+            border-radius: 10px;
+            background: #e5eaf1;
+            overflow: hidden;
+        }
+
+        .dark-theme .progress-track {
+            background: #24334a;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--teal);
+            border-radius: 10px;
+            transition: width .3s;
+        }
+
+        .alert-box {
+            display: flex;
+            gap: 12px;
+            padding: 15px;
+            background: #fff5e6;
+            border: 1px solid #f6dfb7;
+            color: #9a6414;
+            border-radius: 12px;
+            font-size: 12px;
+            margin-top: 15px;
+        }
+
+        .dark-theme .alert-box {
+            background: #352b20;
+            border-color: #55422c;
+            color: #f5c779;
+        }
+
+        .pickup-list {
+            margin-top: 15px;
+        }
+
+        .pickup {
+            padding: 18px 0;
+            border-bottom: 1px solid var(--line);
+        }
+
+        .pickup:last-child {
+            border-bottom: 0;
+        }
+
+        .pickup-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 15px;
+        }
+
+        .pickup-info {
+            display: flex;
+            gap: 12px;
+            align-items: flex-start;
+        }
+
+        .pickup-icon {
+            width: 40px;
+            height: 40px;
+            display: grid;
+            place-items: center;
+            border-radius: 11px;
+            background: #e6efff;
+            color: var(--blue);
+            flex-shrink: 0;
+        }
+
+        .pickup-info strong {
+            font-size: 13px;
+        }
+
+        .pickup-info small {
+            display: block;
+            color: var(--muted);
+            font-size: 11px;
+            margin-top: 5px;
+        }
+
+        .pickup-description {
+            color: var(--muted);
+            font-size: 12px;
+            margin: 12px 0;
+            line-height: 1.6;
+        }
+
+        .pickup-actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-top: 12px;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 6px 9px;
+            border-radius: 20px;
+            font-size: 10px;
+            white-space: nowrap;
+            background: #fff2d9;
+            color: #a86a0c;
+        }
+
+        .status.done {
+            background: #e0f5ed;
+            color: #0b916e;
+        }
+
+        .status.progress {
+            background: #e6efff;
+            color: #2c69c5;
+        }
+
+        .dark-theme .status {
+            background: #352b20;
+            color: #f5c779;
+        }
+
+        .dark-theme .status.done {
+            background: #16382f;
+            color: #50d4a8;
+        }
+
+        .dark-theme .status.progress {
+            background: #1d3150;
+            color: #8ab8ff;
+        }
+
+        .filter-row {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin: 15px 0;
+        }
+
+        .filter-row input,
+        .filter-row select,
+        .form-control {
+            border: 1px solid var(--line);
+            background: var(--panel);
+            color: var(--text);
+            border-radius: 10px;
+            padding: 11px 12px;
+            font-size: 12px;
+            width: 100%;
+        }
+
+        .filter-row input {
+            flex: 1;
+            min-width: 180px;
+        }
+
+        .filter-row select {
+            width: auto;
+            min-width: 150px;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+            margin-top: 18px;
+        }
+
+        .form-field label {
+            display: block;
+            font-size: 12px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .form-field textarea {
+            min-height: 90px;
+            resize: vertical;
+        }
+
+        .form-field.full {
+            grid-column: 1/-1;
+        }
+
+        .record-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+            font-size: 12px;
+        }
+
+        .record-table th,
+        .record-table td {
+            padding: 14px 10px;
+            border-bottom: 1px solid var(--line);
+            text-align: left;
+        }
+
+        .record-table th {
+            color: var(--muted);
+            font-weight: 600;
+        }
+
+        .empty-state {
+            text-align: center;
+            color: var(--muted);
+            padding: 30px 10px;
+            font-size: 13px;
+        }
+
+        .vehicle-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            padding: 17px 0;
+            border-bottom: 1px solid var(--line);
+        }
+
+        .vehicle-row:last-child {
+            border-bottom: 0;
+        }
+
+        .vehicle-row small {
+            display: block;
+            color: var(--muted);
+            margin-top: 5px;
+            font-size: 11px;
+        }
+
+        .profile-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+            margin-top: 18px;
+        }
+
+        .profile-item {
+            padding: 15px;
+            background: var(--bg);
+            border: 1px solid var(--line);
+            border-radius: 12px;
+        }
+
+        .profile-item small {
+            color: var(--muted);
+            font-size: 11px;
+        }
+
+        .profile-item strong {
+            display: block;
+            margin-top: 7px;
+            font-size: 13px;
+        }
+
+        .page-section {
+            scroll-margin-top: 25px;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .toast {
+            position: fixed;
+            right: 25px;
+            bottom: 25px;
+            background: #102a3b;
+            color: white;
+            padding: 14px 20px;
+            border-radius: 12px;
+            font-size: 13px;
+            z-index: 100;
+            box-shadow: 0 8px 30px #0002;
+            max-width: 90%;
+        }
+
+        .loading {
+            color: var(--muted);
+            padding: 25px;
+            text-align: center;
+            font-size: 13px;
+        }
+
+        @media(max-width:1100px) {
+            .stats-grid {
+                grid-template-columns: repeat(2,1fr);
+            }
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media(max-width:700px) {
+            .driver-sidebar {
+                width: 68px;
+                padding: 15px 8px;
+            }
+
+            .driver-brand {
+                padding: 0 4px 25px;
+            }
+
+            .driver-brand h2,
+            .driver-brand small,
+            .nav-label,
+            .driver-nav a span,
+            .sidebar-bottom {
+                display: none;
+            }
+
+            .driver-nav a {
+                justify-content: center;
+                padding: 15px 5px;
+            }
+
+            .driver-main {
+                margin-left: 68px;
+                width: calc(100% - 68px);
+                padding: 16px;
+            }
+
+            .topbar {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .top-actions {
+                flex-wrap: wrap;
+            }
+
+            .form-grid,
+            .profile-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .record-table {
+                display: block;
+                overflow-x: auto;
+            }
+
+            .pickup-top {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+
+<body>
+<div class="driver-layout">
+
+    <aside class="driver-sidebar">
+        <div class="driver-brand">
+            <div class="brand-icon">♻</div>
+            <div>
+                <h2>NextCycle</h2>
+                <small>DRIVER OPERATIONS</small>
+            </div>
+        </div>
+
+        <div class="nav-label">MY WORKSPACE</div>
+
+        <nav class="driver-nav">
+            <a href="#overview" class="active"><i data-lucide="layout-dashboard"></i><span>Overview</span></a>
+            <a href="#assignments"><i data-lucide="clipboard-check"></i><span>My Assignments</span></a>
+            <a href="#details"><i data-lucide="map-pin"></i><span>Collection Details</span></a>
+            <a href="#route"><i data-lucide="map"></i><span>My Route</span></a>
+            <a href="#progress"><i data-lucide="chart-no-axes-column"></i><span>Daily Progress</span></a>
+            <a href="#records"><i data-lucide="weight"></i><span>Collection Records</span></a>
+            <a href="#vehicle"><i data-lucide="truck"></i><span>Vehicle Details</span></a>
+            <a href="#alerts"><i data-lucide="bell"></i><span>Alerts</span></a>
+            <a href="#profile"><i data-lucide="user-round"></i><span>My Profile</span></a>
+
+<a href="/logout" class="logout-btn">
+    <i data-lucide="log-out"></i>
+    <span>Logout</span>
+</a>
+        </nav>
+
+        <div class="sidebar-bottom">
+            <small>Assigned vehicle</small>
+            <strong>NC · Truck 024</strong>
+        </div>
+    </aside>
+
+    <main class="driver-main">
+
+        <header class="topbar page-section" id="overview">
+            <div>
+                <div class="eyebrow">FIELD OPERATIONS / NEXTCYCLE</div>
+                <h1>Driver Overview</h1>
+                <p class="muted">Manage assignments, collection status and daily field operations.</p>
+            </div>
+
+            <div class="top-actions">
+                <div class="top-pill" id="today"></div>
+
+                <button class="theme-btn" id="themeToggle">
+                    <i data-lucide="moon"></i> Theme
+                </button>
+
+                <div class="driver-profile">
+                    <div class="avatar">DR</div>
+                    <div>
+                        <strong>Collection Driver</strong>
+                        <small>NC-DRV-024 · Demo Profile</small>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <div class="section-heading">
+            <h2>Today's Summary</h2>
+            <span class="muted" id="dataLabel">Loading assignments...</span>
+        </div>
+
+        <section class="stats-grid">
+            <div class="card">
+                <div class="stat-top">
+                    <span>Assigned Tasks</span>
+                    <div class="stat-icon"><i data-lucide="clipboard-list"></i></div>
+                </div>
+                <div class="stat-value" id="assignedCount">0</div>
+                <div class="stat-note">Total tasks assigned to you</div>
+            </div>
+
+            <div class="card">
+                <div class="stat-top">
+                    <span>Completed</span>
+                    <div class="stat-icon"><i data-lucide="check-check"></i></div>
+                </div>
+                <div class="stat-value" id="completedCount">0</div>
+                <div class="stat-note">Successfully completed pickups</div>
+            </div>
+
+            <div class="card">
+                <div class="stat-top">
+                    <span>Pending</span>
+                    <div class="stat-icon"><i data-lucide="clock"></i></div>
+                </div>
+                <div class="stat-value" id="pendingCount">0</div>
+                <div class="stat-note">Assignments awaiting action</div>
+            </div>
+
+            <div class="card">
+                <div class="stat-top">
+                    <span>Route Progress</span>
+                    <div class="stat-icon"><i data-lucide="route"></i></div>
+                </div>
+                <div class="stat-value" id="routePercent">0%</div>
+                <div class="stat-note">Completed tasks / assigned tasks</div>
+            </div>
+        </section>
+
+        <section class="main-grid page-section" id="route">
+
+            <div class="card">
+                <h3>My Collection Route</h3>
+                <p class="muted">Navigate to your assigned collection locations.</p>
+
+                <div class="route-banner">
+                    <h2>Central Ward · Route 08</h2>
+                    <p>Visit each assigned stop and update the collection status.</p>
+
+                    <div class="route-stats">
+                        <div><small>Assigned Stops</small><strong id="routeStops">0</strong></div>
+                        <div><small>Completed</small><strong id="routeCompleted">0</strong></div>
+                        <div><small>Shift</small><strong>8 AM – 4 PM</strong></div>
+                    </div>
+
+                    <br>
+                    <button class="btn btn-secondary" onclick="openRoute()">
+                        <i data-lucide="navigation"></i> Open Route in Maps
+                    </button>
+                </div>
+
+                <div class="progress-row">
+                    <div class="progress-label">
+                        <span>Route Completion</span>
+                        <strong id="routeProgressLabel">0 of 0 stops</strong>
+                    </div>
+                    <div class="progress-track">
+                        <div class="progress-fill" id="routeProgressBar" style="width:0%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card page-section" id="progress">
+                <h3>Daily Performance</h3>
+                <p class="muted">Your shift and collection progress.</p>
+
+                <div class="progress-row">
+                    <div class="progress-label">
+                        <span>Pickup Completion</span>
+                        <strong id="pickupPercent">0%</strong>
+                    </div>
+                    <div class="progress-track">
+                        <div class="progress-fill" id="pickupBar" style="width:0%"></div>
+                    </div>
+                </div>
+
+                <div class="progress-row">
+                    <div class="progress-label">
+                        <span>Tasks In Progress</span>
+                        <strong id="inProgressCount">0</strong>
+                    </div>
+                    <div class="progress-track">
+                        <div class="progress-fill" id="inProgressBar" style="width:0%;background:var(--blue)"></div>
+                    </div>
+                </div>
+
+                <div class="progress-row">
+                    <div class="progress-label">
+                        <span>Total Recorded Waste</span>
+                        <strong id="totalWeight">0 kg</strong>
+                    </div>
+                    <div class="progress-track">
+                        <div class="progress-fill" id="weightBar" style="width:0%;background:var(--orange)"></div>
+                    </div>
+                </div>
+
+                <div class="alert-box">
+                    <i data-lucide="info"></i>
+                    <div><strong>Collection Reminder</strong><br>Record the collected weight before marking a task completed.</div>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- ASSIGNMENTS -->
+        <section class="card page-section" id="assignments" style="margin-top:20px">
+            <div class="section-heading" style="margin-top:0">
+                <div>
+                    <h2>My Assignments</h2>
+                    <p class="muted" style="margin-top:7px">Accept, start and complete your assigned waste collection tasks.</p>
+                </div>
+                <button class="btn btn-secondary" onclick="loadTasks()">
+                    <i data-lucide="refresh-cw"></i> Refresh
+                </button>
+            </div>
+
+            <div class="filter-row">
+                <input id="taskSearch" placeholder="Search task, location or waste type..." oninput="renderTasks()">
+
+                <select id="statusFilter" onchange="renderTasks()">
+                    <option value="All">All Statuses</option>
+                    <option value="Assigned">Assigned</option>
+                    <option value="Accepted">Accepted</option>
+                    <option value="In Progress">In Progress</option>
+                    <option value="Completed">Completed</option>
+                </select>
+            </div>
+
+            <div class="pickup-list" id="taskList">
+                <div class="loading">Loading assignments...</div>
+            </div>
+        </section>
+
+        <!-- COLLECTION DETAILS -->
+        <section class="card page-section" id="details" style="margin-top:20px">
+            <h2 style="font-size:18px">Collection Details</h2>
+            <p class="muted" style="margin-top:7px">Select an assignment to view its collection information.</p>
+
+            <div id="collectionDetails" class="empty-state">
+                Select a task from My Assignments to see its details here.
+            </div>
+        </section>
+
+        <!-- COLLECTION RECORDS -->
+        <section class="card page-section" id="records" style="margin-top:20px">
+            <div class="section-heading" style="margin-top:0">
+                <div>
+                    <h2>Collection Records</h2>
+                    <p class="muted" style="margin-top:7px">Record collected waste weight and collection notes.</p>
+                </div>
+            </div>
+
+            <div id="recordFormArea">
+                <div class="empty-state">Start a collection task to unlock its collection record form.</div>
+            </div>
+
+            <div class="section-heading">
+                <h3>Collection History</h3>
+                <button class="btn btn-secondary" onclick="loadRecords()">Refresh Records</button>
+            </div>
+
+            <div id="recordHistory">
+                <div class="loading">Loading collection history...</div>
+            </div>
+        </section>
+
+        <!-- VEHICLE -->
+        <section class="main-grid page-section" style="margin-top:20px" id="vehicle">
+
+            <div class="card">
+                <h3>Vehicle Details</h3>
+                <p class="muted">Your assigned collection vehicle.</p>
+
+                <div class="vehicle-row">
+                    <div>
+                        <strong>NC · Truck 024</strong>
+                        <small>Municipal Collection Vehicle</small>
+                    </div>
+                    <span class="status done">Assigned</span>
+                </div>
+
+                <div class="vehicle-row">
+                    <div>
+                        <strong>Vehicle ID</strong>
+                        <small>NC-TRUCK-024</small>
+                    </div>
+                </div>
+
+                <div class="vehicle-row">
+                    <div>
+                        <strong>Vehicle Status</strong>
+                        <small>Operational · Demo information</small>
+                    </div>
+                    <span class="status done">Operational</span>
+                </div>
+
+                <p class="muted" style="margin-top:12px">Vehicle details are currently demo values and are not connected to live vehicle telemetry.</p>
+            </div>
+
+            <div class="card page-section" id="alerts">
+                <h3>Driver Alerts</h3>
+                <p class="muted">Collection reminders and shift information.</p>
+
+                <div class="alert-box">
+                    <i data-lucide="clock"></i>
+                    <div><strong>Collection reminder</strong><br>Record weight and notes before completing a task.</div>
+                </div>
+
+                <div class="alert-box">
+                    <i data-lucide="map-pin"></i>
+                    <div><strong>Location reminder</strong><br>Verify the collection location before pickup.</div>
+                </div>
+
+                <div class="alert-box">
+                    <i data-lucide="shield-check"></i>
+                    <div><strong>Safety first</strong><br>Follow local waste handling and vehicle safety procedures.</div>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- PROFILE -->
+        <section class="card page-section" id="profile" style="margin-top:20px">
+            <h2 style="font-size:18px">My Driver Profile</h2>
+            <p class="muted" style="margin-top:7px">Driver workspace information.</p>
+
+            <div class="profile-grid">
+                <div class="profile-item">
+                    <small>Driver Name</small>
+                    <strong>Collection Driver</strong>
+                </div>
+
+                <div class="profile-item">
+                    <small>Driver ID</small>
+                    <strong>NC-DRV-024</strong>
+                </div>
+
+                <div class="profile-item">
+                    <small>Role</small>
+                    <strong>Collection Driver</strong>
+                </div>
+
+                <div class="profile-item">
+                    <small>Duty Status</small>
+                    <strong>On Duty · Demo Profile</strong>
+                </div>
+            </div>
+        </section>
+
+        <p class="muted" style="text-align:center;padding:25px">
+            © 2026 NextCycle · Building cleaner cities
+        </p>
+
+    </main>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+
+<script>
+    lucide.createIcons();
+
+    const DRIVER_ID = "NC-DRV-024";
+
+    let tasks = [];
+    let records = [];
+    let selectedTask = null;
+
+    document.getElementById("today").textContent =
+        new Date().toLocaleDateString("en-IN", {
+            day: "2-digit",
+            month: "short",
+            year: "numeric"
+        });
+
+    function showToast(message) {
+        const toast = document.getElementById("toast");
+        toast.textContent = message;
+        toast.classList.remove("hidden");
+
+        setTimeout(() => {
+            toast.classList.add("hidden");
+        }, 3000);
+    }
+
+    function statusClass(status) {
+        if (status === "Completed") return "status done";
+        if (status === "In Progress") return "status progress";
+        return "status";
+    }
+
+    function escapeHTML(value) {
+        return String(value ?? "").replace(/[&<>"']/g, char => ({
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#39;"
+        }[char]));
+    }
+
+    async function loadTasks() {
+        document.getElementById("taskList").innerHTML =
+            '<div class="loading">Loading assignments...</div>';
+
+        try {
+            const response = await fetch(
+                `/api/driver/tasks?driver_id=${encodeURIComponent(DRIVER_ID)}`
+            );
+
+            if (!response.ok) throw new Error("Could not load assignments");
+
+            tasks = await response.json();
+
+            renderTasks();
+            updateOverview();
+
+            document.getElementById("dataLabel").textContent =
+                "Live database assignments";
+
+        } catch (error) {
+            document.getElementById("taskList").innerHTML =
+                '<div class="empty-state">Unable to load tasks. Check that Flask is running and the driver APIs are installed.</div>';
+
+            document.getElementById("dataLabel").textContent =
+                "API connection unavailable";
+
+            showToast(error.message);
+        }
+    }
+
+    function renderTasks() {
+        const list = document.getElementById("taskList");
+        const search = document.getElementById("taskSearch").value.toLowerCase();
+        const filter = document.getElementById("statusFilter").value;
+
+        const filtered = tasks.filter(task => {
+            const text = `${task.title} ${task.location} ${task.category}`.toLowerCase();
+            return text.includes(search) && (filter === "All" || task.status === filter);
+        });
+
+        if (!filtered.length) {
+            list.innerHTML = '<div class="empty-state">No assignments match your search or filter.</div>';
+            return;
+        }
+
+        list.innerHTML = filtered.map(task => {
+            let action = "";
+
+            if (task.status === "Assigned") {
+                action = `<button class="btn btn-primary" onclick="updateTask(${task.id},'Accepted')">Accept Task</button>`;
+            } else if (task.status === "Accepted") {
+                action = `<button class="btn btn-primary" onclick="updateTask(${task.id},'In Progress')">Start Collection</button>`;
+            } else if (task.status === "In Progress") {
+                action = `<button class="btn btn-primary" onclick="showDetails(${task.id})">Record Collection</button>`;
+            } else {
+                action = `<button class="btn btn-secondary" onclick="showDetails(${task.id})">View Details</button>`;
+            }
+
+            return `
+                <div class="pickup">
+                    <div class="pickup-top">
+                        <div class="pickup-info">
+                            <div class="pickup-icon"><i data-lucide="recycle"></i></div>
+                            <div>
+                                <strong>${escapeHTML(task.title)}</strong>
+                                <small>Task #${task.id} · ${escapeHTML(task.location)}</small>
+                                <small>Waste Type: ${escapeHTML(task.category)} · Priority: ${escapeHTML(task.priority)}</small>
+                            </div>
+                        </div>
+                        <span class="${statusClass(task.status)}">${escapeHTML(task.status)}</span>
+                    </div>
+
+                    <p class="pickup-description">${escapeHTML(task.description)}</p>
+
+                    <div class="pickup-actions">
+                        ${action}
+                        <button class="btn btn-secondary" onclick="showDetails(${task.id})">Collection Details</button>
+                        <button class="btn btn-secondary" onclick="openTaskMap(${task.id})">Navigate</button>
+                    </div>
+                </div>
+            `;
+        }).join("");
+
+        lucide.createIcons();
+    }
+
+    async function updateTask(taskId, newStatus) {
+        try {
+            const response = await fetch(`/api/driver/tasks/${taskId}`, {
+                method: "PATCH",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    status: newStatus,
+                    driver_id: DRIVER_ID
+                })
+            });
+
+            const data = await response.json();
+
+            if (!response.ok || !data.success) {
+                throw new Error(data.message || "Status update failed");
+            }
+
+            showToast(`Task updated: ${newStatus}`);
+
+            await loadTasks();
+            await loadRecords();
+
+            if (newStatus === "In Progress") {
+                showDetails(taskId);
+            }
+
+        } catch (error) {
+            showToast(error.message);
+        }
+    }
+
+    function showDetails(taskId) {
+        selectedTask = tasks.find(task => task.id === taskId);
+
+        if (!selectedTask) return;
+
+        document.getElementById("collectionDetails").innerHTML = `
+            <div style="text-align:left;margin-top:15px">
+                <div class="profile-grid">
+                    <div class="profile-item">
+                        <small>Task ID</small>
+                        <strong>#${selectedTask.id}</strong>
+                    </div>
+                    <div class="profile-item">
+                        <small>Status</small>
+                        <strong>${escapeHTML(selectedTask.status)}</strong>
+                    </div>
+                    <div class="profile-item">
+                        <small>Collection Location</small>
+                        <strong>${escapeHTML(selectedTask.location)}</strong>
+                    </div>
+                    <div class="profile-item">
+                        <small>Waste Category</small>
+                        <strong>${escapeHTML(selectedTask.category)}</strong>
+                    </div>
+                </div>
+
+                <div class="profile-item" style="margin-top:14px">
+                    <small>Collection Description</small>
+                    <strong>${escapeHTML(selectedTask.description)}</strong>
+                </div>
+
+                <div class="pickup-actions">
+                    <button class="btn btn-primary" onclick="openTaskMap(${selectedTask.id})">
+                        <i data-lucide="navigation"></i> Navigate to Location
+                    </button>
+                </div>
+            </div>
+        `;
+
+        renderRecordForm();
+        lucide.createIcons();
+
+        document.getElementById("details").scrollIntoView({
+            behavior: "smooth"
+        });
+    }
+
+    function openTaskMap(taskId) {
+        const task = tasks.find(item => item.id === taskId);
+        if (!task) return;
+
+        const query = encodeURIComponent(task.location);
+        window.open(`https://www.google.com/maps/search/?api=1&query=${query}`, "_blank");
+    }
+
+    function openRoute() {
+        const locations = tasks
+            .filter(task => task.status !== "Completed")
+            .map(task => task.location);
+
+        if (!locations.length) {
+            showToast("All assigned tasks are completed.");
+            return;
+        }
+
+        const query = encodeURIComponent(locations.join(" to "));
+        window.open(`https://www.google.com/maps/dir/?api=1&destination=${query}`, "_blank");
+    }
+
+    function renderRecordForm() {
+        const area = document.getElementById("recordFormArea");
+
+        if (!selectedTask || selectedTask.status !== "In Progress") {
+            area.innerHTML =
+                '<div class="empty-state">Select a task that is In Progress to enter its collection record.</div>';
+            return;
+        }
+
+        area.innerHTML = `
+            <div class="profile-item" style="margin-bottom:15px">
+                <small>Recording collection for</small>
+                <strong>${escapeHTML(selectedTask.title)} · Task #${selectedTask.id}</strong>
+            </div>
+
+            <form id="collectionForm" class="form-grid">
+                <div class="form-field">
+                    <label>Waste Category</label>
+                    <select class="form-control" id="recordCategory" required>
+                        <option value="Mixed Waste">Mixed Waste</option>
+                        <option value="Plastic Waste">Plastic Waste</option>
+                        <option value="Dry Waste">Dry Waste</option>
+                        <option value="Wet Waste">Wet Waste</option>
+                        <option value="E-Waste">E-Waste</option>
+                        <option value="Paper Waste">Paper Waste</option>
+                        <option value="Metal Waste">Metal Waste</option>
+                    </select>
+                </div>
+
+                <div class="form-field">
+                    <label>Collected Weight (kg)</label>
+                    <input class="form-control" id="recordWeight" type="number" min="0.01" max="100000" step="0.01" placeholder="Enter weight in kg" required>
+                </div>
+
+                <div class="form-field full">
+                    <label>Collection Notes</label>
+                    <textarea class="form-control" id="recordNotes" placeholder="Add collection observations or notes"></textarea>
+                </div>
+
+                <div class="form-field full">
+                    <button class="btn btn-primary" type="submit">
+                        <i data-lucide="save"></i> Save Collection Record
+                    </button>
+                </div>
+            </form>
+        `;
+
+        document.getElementById("collectionForm").addEventListener("submit", saveRecord);
+        lucide.createIcons();
+    }
+
+    async function saveRecord(event) {
+        event.preventDefault();
+
+        if (!selectedTask) return;
+
+        const weight = Number(document.getElementById("recordWeight").value);
+        const category = document.getElementById("recordCategory").value;
+        const notes = document.getElementById("recordNotes").value.trim();
+
+        if (!Number.isFinite(weight) || weight <= 0) {
+            showToast("Enter a valid collected weight.");
+            return;
+        }
+
+        try {
+            const response = await fetch(`/api/driver/tasks/${selectedTask.id}/record`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    driver_id: DRIVER_ID,
+                    collected_weight: weight,
+                    waste_category: category,
+                    notes: notes
+                })
+            });
+
+            const data = await response.json();
+
+            if (!response.ok || !data.success) {
+                throw new Error(data.message || "Record could not be saved");
+            }
+
+            showToast("Collection record saved successfully!");
+
+            await loadRecords();
+
+            const shouldComplete = confirm(
+                "Record saved. Do you want to mark this collection task as Completed?"
+            );
+
+            if (shouldComplete) {
+                await updateTask(selectedTask.id, "Completed");
+                selectedTask = null;
+                renderRecordForm();
+            }
+
+        } catch (error) {
+            showToast(error.message);
+        }
+    }
+
+    async function loadRecords() {
+        try {
+            const response = await fetch(
+                `/api/driver/records?driver_id=${encodeURIComponent(DRIVER_ID)}`
+            );
+
+            if (!response.ok) throw new Error("Unable to load records");
+
+            records = await response.json();
+            renderRecords();
+            updateOverview();
+
+        } catch (error) {
+            document.getElementById("recordHistory").innerHTML =
+                '<div class="empty-state">Collection history is unavailable. Check the Flask API.</div>';
+        }
+    }
+
+    function renderRecords() {
+        const area = document.getElementById("recordHistory");
+
+        if (!records.length) {
+            area.innerHTML = '<div class="empty-state">No collection records have been saved yet.</div>';
+            return;
+        }
+
+        area.innerHTML = `
+            <table class="record-table">
+                <thead>
+                    <tr>
+                        <th>Task</th>
+                        <th>Location</th>
+                        <th>Waste Type</th>
+                        <th>Weight</th>
+                        <th>Notes</th>
+                        <th>Date</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${records.map(record => `
+                        <tr>
+                            <td>${escapeHTML(record.task_title)} (#${record.task_id})</td>
+                            <td>${escapeHTML(record.task_location)}</td>
+                            <td>${escapeHTML(record.waste_category)}</td>
+                            <td><strong>${Number(record.collected_weight).toFixed(2)} kg</strong></td>
+                            <td>${escapeHTML(record.notes || "-")}</td>
+                            <td>${escapeHTML(record.collected_at || "-")}</td>
+                        </tr>
+                    `).join("")}
+                </tbody>
+            </table>
+        `;
+    }
+
+    function updateOverview() {
+        const total = tasks.length;
+        const completed = tasks.filter(task => task.status === "Completed").length;
+        const pending = tasks.filter(task => task.status === "Assigned").length;
+        const inProgress = tasks.filter(task => task.status === "In Progress").length;
+        const percent = total ? Math.round(completed / total * 100) : 0;
+        const totalWeight = records.reduce(
+            (sum, record) => sum + Number(record.collected_weight || 0), 0
+        );
+
+        document.getElementById("assignedCount").textContent = total;
+        document.getElementById("completedCount").textContent = completed;
+        document.getElementById("pendingCount").textContent = pending;
+        document.getElementById("routePercent").textContent = percent + "%";
+
+        document.getElementById("routeStops").textContent = total;
+        document.getElementById("routeCompleted").textContent = completed;
+        document.getElementById("routeProgressLabel").textContent =
+            `${completed} of ${total} stops`;
+
+        document.getElementById("routeProgressBar").style.width = percent + "%";
+        document.getElementById("pickupPercent").textContent = percent + "%";
+        document.getElementById("pickupBar").style.width = percent + "%";
+
+        document.getElementById("inProgressCount").textContent = inProgress;
+        document.getElementById("inProgressBar").style.width =
+            (total ? inProgress / total * 100 : 0) + "%";
+
+        document.getElementById("totalWeight").textContent =
+            totalWeight.toFixed(2) + " kg";
+
+        document.getElementById("weightBar").style.width =
+            Math.min(totalWeight / 100 * 100, 100) + "%";
+    }
+
+    // Theme
+    const themeToggle = document.getElementById("themeToggle");
+
+    function applyDriverTheme(theme) {
+        document.body.classList.toggle("dark-theme", theme === "dark");
+        localStorage.setItem("nextcycle-driver-theme", theme);
+    }
+
+    applyDriverTheme(localStorage.getItem("nextcycle-driver-theme") || "light");
+
+    themeToggle.addEventListener("click", function () {
+        const isDark = document.body.classList.contains("dark-theme");
+        applyDriverTheme(isDark ? "light" : "dark");
+    });
+
+    // Sidebar active navigation
+    document.querySelectorAll(".driver-nav a").forEach(link => {
+        link.addEventListener("click", function () {
+            document.querySelectorAll(".driver-nav a").forEach(item => {
+                item.classList.remove("active");
+            });
+            this.classList.add("active");
+        });
+    });
+
+    // Initial data load
+    loadTasks().then(loadRecords);
+</script>
+
+</body>
+</html>

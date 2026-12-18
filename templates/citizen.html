@@ -1,0 +1,1073 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Citizen Dashboard | NextCycle</title>
+
+    <link rel="stylesheet"
+    href="{{ url_for('static', filename='css/style.css') }}">
+
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+
+<body class="citizen-dashboard">
+
+<!-- SIDEBAR -->
+
+<aside class="citizen-sidebar">
+
+    <a href="/" class="brand">
+        <div class="brand-icon">♻</div>
+        <div>
+            <h2>NextCycle</h2>
+            <span>Citizen Portal</span>
+        </div>
+    </a>
+
+    <p class="sidebar-label">MENU</p>
+
+    <nav>
+
+        <a class="active" href="#overview">
+            <i data-lucide="layout-dashboard"></i>
+            Dashboard
+        </a>
+
+        <a href="#report">
+            <i data-lucide="plus-circle"></i>
+            Report Waste
+        </a>
+
+        <a href="#complaints">
+            <i data-lucide="clipboard-list"></i>
+            Track Complaints
+        </a>
+
+        <a href="#nearby">
+            <i data-lucide="map-pin"></i>
+            Find Nearby Bins
+        </a>
+
+        <a href="#tracking">
+            <i data-lucide="truck"></i>
+            Track Collection
+        </a>
+
+        
+<a href="#scanner">
+    <i data-lucide="scan-search"></i>
+    Identify Waste
+</a>
+
+
+        <a href="#rewards">
+            <i data-lucide="star"></i>
+            Rewards
+        </a>
+
+        <a href="#profile">
+            <i data-lucide="user-round"></i>
+            Profile
+        </a>
+
+    </nav>
+
+    <a href="/" class="logout-link">
+        <i data-lucide="log-out"></i>
+        Back to Portal
+    </a>
+
+</aside>
+
+
+<!-- MAIN DASHBOARD -->
+
+<main class="citizen-main">
+
+    <!-- TOPBAR -->
+
+    <header class="citizen-topbar">
+
+        <div class="location-info">
+            <i data-lucide="map-pin"></i>
+            <span>Set Your Location</span>
+        </div>
+
+        <div class="topbar-right">
+
+            <span class="api-status">
+                <i data-lucide="circle"></i>
+                API Online
+            </span>
+
+            <i data-lucide="bell"></i>
+
+            <div class="citizen-profile">
+                <div class="avatar">C</div>
+                <span>Citizen</span>
+            </div>
+
+        </div>
+
+    </header>
+
+
+    <!-- OVERVIEW -->
+
+    <section id="overview">
+
+        <div class="welcome-banner">
+
+            <div>
+
+                <span>WELCOME TO NEXTCYCLE</span>
+
+                <h1>Good Day! 👋</h1>
+
+                <p>Welcome, Citizen 🌱</p>
+
+                <p>
+                    Together, let's make our city cleaner and greener.
+                </p>
+
+                <div class="welcome-actions">
+
+                    <a href="#report">
+                        <i data-lucide="plus"></i>
+                        Report Waste
+                    </a>
+
+                    <a href="#tracking">
+                        <i data-lucide="truck"></i>
+                        Track Vehicle
+                    </a>
+
+                </div>
+
+            </div>
+
+            <div class="welcome-art">
+                ♻
+            </div>
+
+        </div>
+
+
+        <!-- STATISTICS -->
+
+        <div class="citizen-stats">
+
+            <div class="citizen-stat blue">
+
+                <div class="stat-icon">
+                    <i data-lucide="clipboard-list"></i>
+                </div>
+
+                <div>
+                    <h2>7</h2>
+                    <span>My Reports</span>
+                </div>
+
+            </div>
+
+            <div class="citizen-stat green">
+
+                <div class="stat-icon">
+                    <i data-lucide="check-circle"></i>
+                </div>
+
+                <div>
+                    <h2>13</h2>
+                    <span>Resolved</span>
+                </div>
+
+            </div>
+
+            <div class="citizen-stat orange">
+
+                <div class="stat-icon">
+                    <i data-lucide="clock"></i>
+                </div>
+
+                <div>
+                    <h2>2</h2>
+                    <span>Pending</span>
+                </div>
+
+            </div>
+
+            <div class="citizen-stat purple">
+
+                <div class="stat-icon">
+                    <i data-lucide="star"></i>
+                </div>
+
+                <div>
+                    <h2>330</h2>
+                    <span>Civic Points</span>
+                </div>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- HOW IT WORKS -->
+
+    <section class="citizen-content">
+
+        <div class="content-heading">
+
+            <h2>How It Works</h2>
+
+            <p>Report a waste issue in 3 easy steps.</p>
+
+        </div>
+
+        <div class="how-it-works">
+
+            <div class="work-card">
+
+                <div class="work-icon green">
+                    <i data-lucide="camera"></i>
+                </div>
+
+                <h3>UPLOAD PHOTO</h3>
+
+                <p>
+                    Capture waste using your camera or upload
+                    directly from gallery.
+                </p>
+
+                <span class="work-tag">
+                    <i data-lucide="image"></i>
+                    Max 10MB
+                </span>
+
+            </div>
+
+
+            <div class="work-card">
+
+                <div class="work-icon blue">
+                    <i data-lucide="brain"></i>
+                </div>
+
+                <h3>AI DETECTION</h3>
+
+                <p>
+                    Our AI model identifies waste type
+                    and severity automatically.
+                </p>
+
+                <span class="work-tag">
+                    <i data-lucide="sparkles"></i>
+                    Auto-classified
+                </span>
+
+            </div>
+
+
+            <div class="work-card">
+
+                <div class="work-icon orange">
+                    <i data-lucide="map-pin"></i>
+                </div>
+
+                <h3>SUBMIT & TRACK</h3>
+
+                <p>
+                    Confirm location and details.
+                    Track collection vehicle.
+                </p>
+
+                <span class="work-tag">
+                    <i data-lucide="truck"></i>
+                    Live Tracking
+                </span>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- REPORT WASTE -->
+
+    <section class="citizen-content" id="report">
+
+        <div class="content-heading">
+
+            <h2>Report Waste</h2>
+
+            <p>
+                Spotted waste? Report it to help keep your city clean.
+            </p>
+
+        </div>
+
+        <form id="wasteReportForm" class="report-form">
+
+            <label>Waste Category</label>
+
+            <select id="wasteCategory" required>
+
+                <option value="">Select waste type</option>
+                <option>Household Waste</option>
+                <option>Plastic Waste</option>
+                <option>Organic Waste</option>
+                <option>Construction Waste</option>
+                <option>Electronic Waste</option>
+                <option>Other</option>
+
+            </select>
+
+            <label>Location</label>
+
+            <input type="text"
+                id="wasteLocation"
+                placeholder="Enter waste location"
+                required>
+
+            <label>Description</label>
+
+            <textarea id="wasteDescription"
+                placeholder="Describe the waste problem..."
+                required></textarea>
+
+            <label>Upload Waste Image</label>
+
+            <input type="file"
+                id="wasteImage"
+                accept="image/*">
+
+            <button type="submit">
+                Submit Report →
+            </button>
+
+        </form>
+
+    </section>
+
+
+    <!-- TRACK COMPLAINTS -->
+
+    <section class="citizen-content" id="complaints">
+
+        <div class="content-heading">
+
+            <h2>Track Complaints</h2>
+
+            <p>
+                Track the status of your waste complaints.
+            </p>
+
+        </div>
+
+        <div class="report-list" id="reportList">
+
+            <div>
+                <span>Plastic Waste</span>
+                <b class="pending">Pending</b>
+            </div>
+
+            <div>
+                <span>Household Waste</span>
+                <b class="resolved">Resolved</b>
+            </div>
+
+            <div>
+                <span>Organic Waste</span>
+                <b class="progress">In Progress</b>
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- FIND NEARBY BINS -->
+
+    <section class="citizen-content" id="nearby">
+
+        <div class="content-heading">
+
+            <h2>Find Nearby Bins</h2>
+
+            <p>
+                Discover waste collection points near your location.
+            </p>
+
+        </div>
+
+        <div class="nearby-bin-card">
+
+            <div class="bin-icon">
+                <i data-lucide="recycle"></i>
+            </div>
+
+            <div>
+
+                <h3>Nearby Smart Bins</h3>
+
+                <p>
+                    Find nearby waste collection points using Google Maps.
+                </p>
+
+            </div>
+
+            <button type="button" onclick="findNearbyBins()">
+
+                <i data-lucide="map-pin"></i>
+
+                Find Nearby
+
+            </button>
+
+        </div>
+
+        <div id="nearbyResults" class="empty-state">
+
+            <p>
+                Click Find Nearby to explore collection points.
+            </p>
+
+        </div>
+
+    </section>
+
+
+    <!-- TRACK COLLECTION -->
+
+    <section class="citizen-content" id="tracking">
+
+        <div class="content-heading">
+
+            <h2>Track Collection</h2>
+
+            <p>
+                Track your waste collection vehicle.
+            </p>
+
+        </div>
+
+        <div class="empty-state">
+
+            <i data-lucide="truck"></i>
+
+            <p>
+                Vehicle tracking information will appear here.
+            </p>
+
+        </div>
+
+    </section>
+
+<!-- AI WASTE SCANNER -->
+
+<section class="citizen-content" id="scanner">
+
+    <div class="content-heading">
+        <h2>AI Waste Scanner</h2>
+        <p>
+            Identify waste instantly using AI-powered waste
+            detection and get smart disposal recommendations.
+        </p>
+    </div>
+
+    <!-- CAMERA & UPLOAD -->
+
+    <div class="scanner-container">
+
+        <div class="scanner-upload-area">
+
+            <div class="scanner-camera-icon">
+                <i data-lucide="scan-search"></i>
+            </div>
+
+            <h3>Scan Your Waste</h3>
+
+            <p>
+                Capture a photo or upload an image to
+                identify the waste type.
+            </p>
+
+            <div class="scanner-buttons">
+
+                <button type="button" id="openCameraBtn">
+                    <i data-lucide="camera"></i>
+                    Open Camera
+                </button>
+
+                <label for="scannerImage" class="upload-btn">
+                    <i data-lucide="image"></i>
+                    Upload from Gallery
+                </label>
+
+                <input type="file"
+                       id="scannerImage"
+                       accept="image/*"
+                       hidden>
+
+            </div>
+
+        </div>
+
+
+        <!-- CAMERA VIEW -->
+
+        <div id="cameraContainer" style="display:none;">
+
+            <video id="cameraVideo"
+                   autoplay
+                   playsinline>
+            </video>
+
+            <button type="button" id="captureBtn">
+                <i data-lucide="camera"></i>
+                Capture Photo
+            </button>
+
+            <button type="button" id="closeCameraBtn">
+                Close Camera
+            </button>
+
+        </div>
+
+
+        <!-- IMAGE PREVIEW -->
+
+        <div id="previewContainer" style="display:none;">
+
+            <h3>Image Preview</h3>
+
+            <img id="scannerPreview"
+                 alt="Waste Image Preview">
+
+            <div class="preview-actions">
+
+                <button type="button" id="retakeBtn">
+                    <i data-lucide="refresh-cw"></i>
+                    Retake
+                </button>
+
+                <button type="button" id="removeImageBtn">
+                    <i data-lucide="trash-2"></i>
+                    Remove Image
+                </button>
+
+            </div>
+
+            <button type="button" id="identifyBtn">
+                <i data-lucide="scan-search"></i>
+                Identify Waste
+            </button>
+
+        </div>
+
+    </div>
+
+
+    <!-- ANALYSIS STATUS -->
+
+    <div id="analysisStatus" style="display:none;">
+
+        <div class="scanner-loading">
+            <div class="scanner-spinner"></div>
+
+            <h3>Analyzing Waste...</h3>
+
+            <p>
+                AI is examining the image and identifying
+                the waste category.
+            </p>
+        </div>
+
+    </div>
+
+
+    <!-- CLASSIFICATION RESULT -->
+
+    <div id="scannerResult" style="display:none;">
+
+        <div class="content-heading">
+            <h2>Waste Analysis Result</h2>
+            <p>Review the detected waste category.</p>
+        </div>
+
+        <div class="scanner-result-card">
+
+            <div class="result-icon">
+                <i data-lucide="recycle"></i>
+            </div>
+
+            <div class="result-details">
+
+                <span class="result-label">
+                    IDENTIFIED WASTE
+                </span>
+
+                <h2 id="detectedCategory">
+                    Plastic Waste
+                </h2>
+
+                <p id="detectedDescription">
+                    Waste category identified.
+                </p>
+
+                <div class="confidence-container">
+
+                    <span>Confidence Score</span>
+
+                    <strong id="confidenceScore">
+                        91%
+                    </strong>
+
+                    <div class="confidence-bar">
+                        <div id="confidenceFill"></div>
+                    </div>
+
+                </div>
+
+                <div class="disposal-recommendation">
+
+                    <h3>
+                        <i data-lucide="lightbulb"></i>
+                        Disposal Recommendation
+                    </h3>
+
+                    <p id="disposalAdvice">
+                        Separate recyclable plastic and place it
+                        in the designated recycling bin.
+                    </p>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- CHANGE CATEGORY -->
+
+        <div class="change-category">
+
+            <label for="correctCategory">
+                Incorrect Prediction? Change Category
+            </label>
+
+            <select id="correctCategory">
+
+                <option value="Plastic Waste">Plastic Waste</option>
+                <option value="Household Waste">Household Waste</option>
+                <option value="Organic Waste">Organic Waste</option>
+                <option value="Construction Waste">Construction Waste</option>
+                <option value="Electronic Waste">Electronic Waste</option>
+                <option value="Other">Other</option>
+
+            </select>
+
+            <button type="button" id="changeCategoryBtn">
+                Change Category
+            </button>
+
+        </div>
+
+
+        <!-- CONFIRM & REPORT -->
+
+        <div class="scanner-result-actions">
+
+            <button type="button" id="confirmResultBtn">
+                <i data-lucide="check-circle"></i>
+                Confirm Result
+            </button>
+
+            <button type="button" id="reportScannerBtn" disabled>
+                <i data-lucide="clipboard-check"></i>
+                Report This Waste
+            </button>
+
+        </div>
+
+        <p id="confirmationMessage"></p>
+
+    </div>
+
+</section>
+
+
+
+    <!-- REWARDS -->
+
+    <section class="citizen-content" id="rewards">
+
+        <div class="content-heading">
+
+            <h2>Civic Rewards</h2>
+
+            <p>
+                Earn points by helping your community.
+            </p>
+
+        </div>
+
+        <div class="empty-state">
+
+            <i data-lucide="star"></i>
+
+            <p>
+                Your civic rewards will appear here.
+            </p>
+
+        </div>
+
+    </section>
+
+
+    <!-- PROFILE -->
+
+    <section class="citizen-content" id="profile">
+
+        <div class="content-heading">
+
+            <h2>Citizen Profile</h2>
+
+            <p>
+                Manage your citizen account.
+            </p>
+
+        </div>
+
+        <div class="empty-state">
+
+            <i data-lucide="user-round"></i>
+
+            <p>
+                Citizen profile details will appear here.
+            </p>
+
+        </div>
+
+    </section>
+
+</main>
+
+
+<!-- ICONS -->
+
+<script>
+    lucide.createIcons();
+</script>
+
+
+<!-- JAVASCRIPT -->
+
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+
+<script>
+
+function findNearbyBins() {
+
+    const results = document.getElementById("nearbyResults");
+
+    results.innerHTML = `
+        <h3>Nearby Collection Points</h3>
+
+        <p>
+            Open Google Maps to explore waste collection bins near you.
+        </p>
+
+        <a href="https://www.google.com/maps/search/smart+waste+bins+near+me/"
+           target="_blank"
+           rel="noopener noreferrer">
+
+            View Nearby Bins on Google Maps →
+
+        </a>
+    `;
+
+}
+
+</script>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+
+    const imageInput = document.getElementById("scannerImage");
+    const preview = document.getElementById("scannerPreview");
+    const previewContainer = document.getElementById("previewContainer");
+    const cameraContainer = document.getElementById("cameraContainer");
+    const video = document.getElementById("cameraVideo");
+
+    const identifyBtn = document.getElementById("identifyBtn");
+    const resultBox = document.getElementById("scannerResult");
+    const statusBox = document.getElementById("analysisStatus");
+
+    let imageFile = null;
+    let cameraStream = null;
+    let confirmed = false;
+
+    function stopCamera() {
+        if (cameraStream) {
+            cameraStream.getTracks().forEach(track => track.stop());
+            cameraStream = null;
+        }
+
+        video.srcObject = null;
+        cameraContainer.style.display = "none";
+    }
+
+    function resetResult() {
+        resultBox.style.display = "none";
+        statusBox.style.display = "none";
+        confirmed = false;
+
+        document.getElementById("reportScannerBtn").disabled = true;
+        document.getElementById("confirmationMessage").textContent = "";
+    }
+
+    function showPreview(file) {
+
+        if (!file) return;
+
+        if (!file.type.startsWith("image/")) {
+            alert("Please select a valid image.");
+            return;
+        }
+
+        if (file.size > 10 * 1024 * 1024) {
+            alert("Image must be below 10MB.");
+            return;
+        }
+
+        imageFile = file;
+
+        preview.src = URL.createObjectURL(file);
+
+        previewContainer.style.display = "block";
+
+        resetResult();
+    }
+
+    // Gallery upload
+
+    imageInput.addEventListener("change", () => {
+        showPreview(imageInput.files[0]);
+    });
+
+    // Open camera
+
+    document.getElementById("openCameraBtn").addEventListener("click", async () => {
+
+        try {
+            cameraStream = await navigator.mediaDevices.getUserMedia({
+                video: { facingMode: "environment" },
+                audio: false
+            });
+
+            video.srcObject = cameraStream;
+            cameraContainer.style.display = "block";
+
+        } catch (error) {
+            alert("Camera access failed. Please allow camera permission or upload an image.");
+        }
+
+    });
+
+    // Capture photo
+
+    document.getElementById("captureBtn").addEventListener("click", () => {
+
+        const canvas = document.createElement("canvas");
+
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+
+        canvas.getContext("2d").drawImage(video, 0, 0);
+
+        canvas.toBlob(blob => {
+
+            if (!blob) {
+                alert("Unable to capture photo.");
+                return;
+            }
+
+            const file = new File(
+                [blob],
+                "waste-capture.jpg",
+                { type: "image/jpeg" }
+            );
+
+            stopCamera();
+            showPreview(file);
+
+        }, "image/jpeg");
+
+    });
+
+    // Close camera
+
+    document.getElementById("closeCameraBtn").addEventListener("click", stopCamera);
+
+    // Retake photo
+
+    document.getElementById("retakeBtn").addEventListener("click", () => {
+
+        imageFile = null;
+        imageInput.value = "";
+
+        previewContainer.style.display = "none";
+
+        resetResult();
+
+        document.getElementById("openCameraBtn").click();
+
+    });
+
+    // Remove image
+
+    document.getElementById("removeImageBtn").addEventListener("click", () => {
+
+        imageFile = null;
+        imageInput.value = "";
+        preview.src = "";
+
+        previewContainer.style.display = "none";
+
+        resetResult();
+
+    });
+
+    // Demo AI analysis
+
+    identifyBtn.addEventListener("click", () => {
+
+        if (!imageFile) {
+            alert("Please capture or upload a waste image first.");
+            return;
+        }
+
+        statusBox.style.display = "block";
+        resultBox.style.display = "none";
+
+        identifyBtn.disabled = true;
+
+        setTimeout(() => {
+
+            statusBox.style.display = "none";
+            resultBox.style.display = "block";
+
+            document.getElementById("detectedCategory").textContent = "Plastic Waste";
+
+            document.getElementById("detectedDescription").textContent =
+                "Image analyzed. Plastic waste is the demo prediction.";
+
+            document.getElementById("confidenceScore").textContent = "91%";
+
+            document.getElementById("confidenceFill").style.width = "91%";
+
+            document.getElementById("disposalAdvice").textContent =
+                "Separate recyclable plastic and place it in a designated recycling bin.";
+
+            document.getElementById("correctCategory").value = "Plastic Waste";
+
+            identifyBtn.disabled = false;
+
+            lucide.createIcons();
+
+        }, 2000);
+
+    });
+
+    // Change category
+
+    document.getElementById("changeCategoryBtn").addEventListener("click", () => {
+
+        const selected = document.getElementById("correctCategory").value;
+
+        document.getElementById("detectedCategory").textContent = selected;
+
+        document.getElementById("detectedDescription").textContent =
+            "Category manually corrected by citizen.";
+
+        document.getElementById("confidenceScore").textContent = "Manually Selected";
+
+        document.getElementById("confidenceFill").style.width = "100%";
+
+        updateAdvice(selected);
+
+        confirmed = false;
+
+        document.getElementById("reportScannerBtn").disabled = true;
+
+        document.getElementById("confirmationMessage").textContent =
+            "Category updated. Please confirm the result.";
+
+    });
+
+    function updateAdvice(category) {
+
+        const advice = {
+            "Plastic Waste": "Separate recyclable plastic and place it in a designated recycling bin.",
+            "Household Waste": "Place household waste in a designated municipal waste bin.",
+            "Organic Waste": "Separate organic waste for composting or wet waste collection.",
+            "Construction Waste": "Keep construction debris separate and arrange authorized collection.",
+            "Electronic Waste": "Take electronic waste to an authorized e-waste collection center.",
+            "Other": "Keep the waste separate and follow local municipal disposal guidelines."
+        };
+
+        document.getElementById("disposalAdvice").textContent =
+            advice[category] || advice["Other"];
+
+    }
+
+    // Confirm result
+
+    document.getElementById("confirmResultBtn").addEventListener("click", () => {
+
+        confirmed = true;
+
+        document.getElementById("reportScannerBtn").disabled = false;
+
+        document.getElementById("confirmationMessage").textContent =
+            "Waste category confirmed successfully!";
+
+    });
+
+    // Report this waste
+
+    document.getElementById("reportScannerBtn").addEventListener("click", () => {
+
+        if (!confirmed) {
+            alert("Please confirm the waste identification first.");
+            return;
+        }
+
+        const category = document.getElementById("detectedCategory").textContent;
+
+        const reportCategory = document.getElementById("wasteCategory");
+        reportCategory.value = category;
+
+        document.getElementById("report").scrollIntoView({
+            behavior: "smooth"
+        });
+
+        document.getElementById("wasteDescription").value =
+            "AI Waste Scanner identified: " + category;
+
+        alert("Waste category added to Report Waste form. Please enter the location and submit your report.");
+
+    });
+
+});
+</script>
+
+</body>
+</html>
