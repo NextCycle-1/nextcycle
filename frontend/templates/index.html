@@ -1,0 +1,91 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NextCycle | Smart Waste Management</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+    <header class="navbar">
+        <a href="/" class="brand">
+            <div class="brand-icon">↻</div>
+            <div>
+                <h2>NextCycle</h2>
+                <span>SMART WASTE MANAGEMENT</span>
+            </div>
+        </a>
+
+        <nav>
+            <a href="#home">Home</a>
+            <a href="#portals">Features</a>
+            <a href="#how-it-works">How It Works</a>
+        </nav>
+
+        <div class="nav-actions">
+            <a class="login-btn" href="{{ url_for('login_page') }}">Login</a>
+            <a class="register-btn" href="{{ url_for('register_page') }}">Register</a>
+        </div>
+    </header>
+
+    <main>
+        <section class="portal-section" id="home">
+            <div class="section-heading">
+                <span class="eyebrow">A SMARTER WAY TO A CLEANER CITY</span>
+                <h1>Choose your portal</h1>
+                <p>Select how you want to use NextCycle to get started.</p>
+            </div>
+
+            <div class="portal-container" id="portals">
+
+                <div class="portal-card citizen">
+                    <div class="portal-icon">
+    <i data-lucide="user-round"></i>
+</div>
+                    <h2>Citizen</h2>
+                    <p>Report waste, track collection and help build cleaner communities.</p>
+                    <button onclick="selectPortal('citizen')">
+                        Continue as Citizen <span>→</span>
+                    </button>
+                </div>
+
+                <div class="portal-card driver">
+                    <div class="portal-icon">
+    <i data-lucide="truck"></i>
+</div>
+                    <h2>Driver</h2>
+                    <p>Manage collection tasks, view assigned routes and update bin status.</p>
+                    <button onclick="selectPortal('worker')">
+                        Continue as Driver <span>→</span>
+                    </button>
+                </div>
+
+                <div class="portal-card admin">
+                    <div class="portal-icon">
+    <i data-lucide="shield-check"></i>
+</div>
+                    <h2>Admin</h2>
+                    <p>Manage reports, smart bins, drivers and city-wide analytics.</p>
+                    <button onclick="selectPortal('admin')">
+                        Continue as Admin <span>→</span>
+                    </button>
+                </div>
+
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <p>© 2026 NextCycle. Building cleaner cities, one cycle at a time.</p>
+    </footer>
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+
+<script>
+    lucide.createIcons();
+</script>
+</body>
+</html>
