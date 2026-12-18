@@ -1,0 +1,399 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NextCycle | Municipal Admin</title>
+<script src="https://unpkg.com/lucide@latest"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+<style>
+:root{
+ --bg:#0b1120;--panel:#111b2d;--line:#24334a;
+ --text:#eaf1fa;--muted:#91a2bb;--teal:#35d0b0;
+ --blue:#6da8ff;--orange:#ffb454;--red:#ff6b7a;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,Arial}
+.layout{display:flex;min-height:100vh}
+.sidebar{width:250px;background:#0d1728;border-right:1px solid var(--line);padding:24px 15px;position:fixed;height:100vh;overflow:auto}
+.brand{display:flex;align-items:center;gap:12px;font-size:21px;font-weight:800;padding:0 10px 30px}
+.brandicon{background:linear-gradient(135deg,#35d0b0,#6da8ff);color:#081322;padding:11px;border-radius:12px}
+.brand small{display:block;font-size:10px;color:var(--muted);margin-top:4px}
+.navlabel{font-size:10px;color:#647791;letter-spacing:1.5px;padding:15px 12px}
+.nav a{display:flex;align-items:center;gap:12px;color:#9aabc3;text-decoration:none;padding:13px;border-radius:10px;font-size:13px;margin:3px 0;cursor:pointer}
+.nav a:hover,.nav a.active{background:#1b2d43;color:var(--teal)}
+.nav a.active{box-shadow:inset 3px 0 var(--teal)}
+.nav i{width:18px}
+.sidebarfoot{margin-top:25px;padding:15px;background:#142238;border:1px solid var(--line);border-radius:12px;font-size:12px;color:var(--muted)}
+.sidebarfoot strong{display:block;color:white;margin-bottom:8px}
+main{margin-left:250px;width:calc(100% - 250px);padding:28px}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:20px;margin-bottom:28px}
+.eyebrow{font-size:11px;color:var(--teal);font-weight:700;letter-spacing:1.3px}
+h1{font-size:27px;margin:8px 0}
+h2{font-size:19px;margin:0}
+h3{font-size:14px;margin:0}
+.muted{font-size:12px;color:var(--muted);margin-top:7px}
+.topactions{display:flex;align-items:center;gap:12px}
+.pill,.profile{background:var(--panel);border:1px solid var(--line);padding:12px;border-radius:10px;font-size:12px}
+.profile{display:flex;align-items:center;gap:10px}
+.avatar{width:33px;height:33px;background:#24675c;color:#73efd3;border-radius:10px;display:grid;place-items:center;font-weight:800}
+.section{display:none}
+.section.active{display:block}
+.sectionhead{display:flex;justify-content:space-between;align-items:center;gap:15px;margin:25px 0 18px}
+.sectionhead p{color:var(--muted);font-size:12px;margin:7px 0}
+.btn{border:0;border-radius:9px;padding:11px 15px;background:var(--teal);color:#082019;font-weight:700;font-size:12px;cursor:pointer}
+.btn.secondary{background:#1c2c43;color:#dce8f7;border:1px solid var(--line)}
+.btn.small{padding:7px 10px;font-size:11px}
+.grid{display:grid;gap:16px}
+.stats{grid-template-columns:repeat(4,minmax(0,1fr))}
+.two{grid-template-columns:1.4fr 1fr}
+.card{background:linear-gradient(145deg,var(--panel),#101929);border:1px solid var(--line);border-radius:15px;padding:19px;min-width:0}
+.statrow{display:flex;justify-content:space-between;align-items:center}
+.statlabel{font-size:12px;color:var(--muted)}
+.staticon{width:37px;height:37px;border-radius:11px;display:grid;place-items:center;background:#193b3b;color:var(--teal)}
+.statnum{font-size:27px;font-weight:800;margin:16px 0 8px}
+.trend{font-size:11px;color:var(--teal)}
+.warn{color:var(--orange)}
+.cardtitle{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+.cardtitle span{font-size:11px;color:var(--muted)}
+.chartbox{height:240px;position:relative}
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;white-space:nowrap}
+th{text-align:left;color:#71849f;font-size:10px;letter-spacing:.7px;padding:13px;border-bottom:1px solid var(--line)}
+td{padding:14px 12px;border-bottom:1px solid #1d2a3e;font-size:12px}
+tbody tr:hover{background:#152238}
+.status{display:inline-block;border-radius:20px;padding:6px 9px;font-size:10px;font-weight:700;background:#173d36;color:#61e0bd}
+.status.pending{background:#46351f;color:#ffca79}
+.status.urgent{background:#482530;color:#ff8995}
+.status.progress{background:#1b3454;color:#8abaff}
+.status.neutral{background:#293448;color:#b9c7da}
+.filters{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:15px}
+.filters input,.filters select{background:#0d1727;border:1px solid var(--line);border-radius:9px;color:var(--text);padding:10px;font:12px Inter}
+.filters input{min-width:190px}
+.bar{height:7px;border-radius:9px;background:#24334a;overflow:hidden}
+.bar span{display:block;height:100%;border-radius:9px;background:var(--teal)}
+.bar.orange span{background:var(--orange)}
+.progressrow{margin:18px 0}
+.progresslabel{display:flex;justify-content:space-between;font-size:12px;margin-bottom:9px}
+.mapmock{height:250px;border-radius:12px;position:relative;overflow:hidden;background-color:#15283a;background-image:linear-gradient(30deg,transparent 47%,#304a58 48%,#304a58 50%,transparent 51%),linear-gradient(120deg,transparent 44%,#2d4554 45%,#2d4554 47%,transparent 48%),linear-gradient(0deg,#203746 1px,transparent 1px),linear-gradient(90deg,#203746 1px,transparent 1px);background-size:100%,100%,35px 35px,35px 35px}
+.maplabel{position:absolute;background:#0b1725dd;border:1px solid #33495d;border-radius:8px;padding:8px;font-size:10px}
+.pin{position:absolute;width:27px;height:27px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);display:grid;place-items:center;background:var(--teal);box-shadow:0 0 0 5px #35d0b022}
+.pin b{transform:rotate(45deg);font-size:10px;color:#082019}
+.pin.red{background:var(--red)}
+.binlist,.workerlist{display:grid;gap:12px}
+.binitem,.workeritem{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px;background:#0e192a;border:1px solid var(--line);border-radius:12px}
+.binitem strong,.workeritem strong{font-size:12px}
+.binitem p,.workeritem p{font-size:11px;color:var(--muted);margin:6px 0}
+.filllevel{width:90px}
+.filllevel strong{display:block;text-align:right;margin-bottom:7px}
+.rank{width:35px;height:35px;border-radius:10px;background:#49252f;color:#ff8995;display:grid;place-items:center;font-weight:800}
+.priority{display:flex;align-items:center;gap:12px}
+.prioritytext{flex:1}
+.prioritytext strong{font-size:12px}
+.prioritytext p{font-size:11px;color:var(--muted)}
+.field{display:grid;gap:7px;margin:14px 0}
+.field label{font-size:12px;color:var(--muted)}
+.field input{background:#0d1727;border:1px solid var(--line);border-radius:9px;color:white;padding:10px}
+.toast{position:fixed;right:25px;bottom:25px;background:#173d36;border:1px solid #2d7868;color:#8df0d2;padding:14px 18px;border-radius:12px;display:none;z-index:20;font-size:13px}
+.toast.show{display:block}
+@media(max-width:1100px){.stats{grid-template-columns:repeat(2,1fr)}.two{grid-template-columns:1fr}}
+@media(max-width:720px){.sidebar{width:68px;padding:18px 8px}.brand{padding:0 8px 25px}.brandname,.navlabel,.nav a span,.sidebarfoot{display:none}.nav a{justify-content:center;padding:13px}.layout main{margin-left:68px;width:calc(100% - 68px);padding:16px 12px}.topbar{align-items:flex-start;flex-direction:column}.topactions{flex-wrap:wrap}.stats{grid-template-columns:1fr 1fr}.sectionhead{align-items:flex-start;flex-direction:column}}
+/* ========== PREMIUM LIGHT THEME ========== */
+
+:root {
+    --bg: #f4f7fb;
+    --panel: #ffffff;
+    --line: #e2e8f0;
+    --text: #172338;
+    --muted: #718096;
+    --teal: #0eaa91;
+    --blue: #4385ed;
+    --orange: #e99a28;
+    --red: #e94f67;
+}
+
+body {
+    background: var(--bg);
+    color: var(--text);
+}
+
+.sidebar {
+    background: #ffffff;
+    border-right: 1px solid #e2e8f0;
+    box-shadow: 3px 0 15px #14213d08;
+}
+
+.brand small {
+    color: #7b8ba3;
+}
+
+.navlabel {
+    color: #94a3b8;
+}
+
+.nav a {
+    color: #64748b;
+}
+
+.nav a:hover,
+.nav a.active {
+    background: #e8f7f3;
+    color: #07977f;
+}
+
+.nav a.active {
+    box-shadow: inset 3px 0 #0eaa91;
+}
+
+.sidebarfoot {
+    background: #f1f8f7;
+    border-color: #dceee9;
+    color: #64748b;
+}
+
+.sidebarfoot strong {
+    color: #172338;
+}
+
+.card {
+    background: #ffffff;
+    border-color: #e2e8f0;
+    box-shadow: 0 4px 15px #15233c05;
+}
+
+.staticon {
+    background: #e4f7f2;
+    color: #0eaa91;
+}
+
+.statlabel,
+.muted {
+    color: #718096;
+}
+
+.pill,
+.profile {
+    background: #ffffff;
+    border-color: #e2e8f0;
+    color: #172338;
+}
+
+.avatar {
+    background: #d8f4ec;
+    color: #07866f;
+}
+
+th {
+    color: #718096;
+    border-bottom-color: #e2e8f0;
+}
+
+td {
+    border-bottom-color: #edf1f6;
+    color: #334155;
+}
+
+tbody tr:hover {
+    background: #f3f8fc;
+}
+
+.filters input,
+.filters select,
+.field input {
+    background: #ffffff;
+    border-color: #dce4ee;
+    color: #172338;
+}
+
+.binitem,
+.workeritem {
+    background: #f8fafc;
+    border-color: #e2e8f0;
+}
+
+.bar {
+    background: #e5eaf1;
+}
+
+.mapmock {
+    background-color: #e7f0ee;
+    background-image:
+        linear-gradient(30deg, transparent 47%, #c6d9d5 48%, #c6d9d5 50%, transparent 51%),
+        linear-gradient(120deg, transparent 44%, #c6d9d5 45%, #c6d9d5 47%, transparent 48%),
+        linear-gradient(0deg, #d5e3e1 1px, transparent 1px),
+        linear-gradient(90deg, #d5e3e1 1px, transparent 1px);
+}
+
+.maplabel {
+    background: #ffffffed;
+    border-color: #d4e1e6;
+    color: #334155;
+}
+
+.chartbox {
+    background: transparent;
+}
+
+.rank {
+    background: #fde8ec;
+    color: #d63f58;
+}
+
+.prioritytext strong {
+    color: #172338;
+}
+
+.status {
+    background: #e0f5ed;
+    color: #0b916e;
+}
+
+.status.pending {
+    background: #fff2d9;
+    color: #a86a0c;
+}
+
+.status.urgent {
+    background: #fde5e9;
+    color: #d63854;
+}
+
+.status.progress {
+    background: #e4efff;
+    color: #3474d1;
+}
+
+.status.neutral {
+    background: #e9edf3;
+    color: #64748b;
+}
+
+.btn.secondary {
+    background: #ffffff;
+    color: #334155;
+    border-color: #dce4ee;
+}
+
+.field label {
+    color: #64748b;
+}
+
+.toast {
+    background: #e0f5ed;
+    border-color: #a7dfcd;
+    color: #08775e;
+}
+
+</style>
+</head>
+
+<body>
+<div class="layout">
+<aside class="sidebar">
+ <div class="brand"><span class="brandicon"><i data-lucide="recycle"></i></span><span class="brandname">NextCycle<small>MUNICIPAL CONTROL</small></span></div>
+ <div class="navlabel">WORKSPACE</div>
+ <nav class="nav" id="nav">
+  <a class="active" data-target="overview"><i data-lucide="layout-dashboard"></i><span>Overview</span></a>
+  <a data-target="reports"><i data-lucide="clipboard-list"></i><span>Reports Management</span></a>
+  <a data-target="bins"><i data-lucide="container"></i><span>Smart Bin Monitoring</span></a>
+  <a data-target="workers"><i data-lucide="users"></i><span>Worker Management</span></a>
+  <a data-target="collection"><i data-lucide="truck"></i><span>Collection Management</span></a>
+  <a data-target="priority"><i data-lucide="shield-alert"></i><span>EcoPriority</span></a>
+  <a data-target="hotspots"><i data-lucide="map-pin"></i><span>Hotspot Detection</span></a>
+  <a data-target="analytics"><i data-lucide="chart-no-axes-combined"></i><span>Analytics</span></a>
+  <a data-target="settings"><i data-lucide="settings"></i><span>Settings</span></a>
+
+<a href="/logout" class="logout-btn">
+    <i data-lucide="log-out"></i>
+    <span>Logout</span>
+</a>
+
+</nav>
+ <div class="sidebarfoot"><strong>System status</strong>Admin interface online<br><span style="color:var(--orange)">Live database data</span></div>
+</aside>
+
+<main>
+<header class="topbar">
+ <div><div class="eyebrow">MUNICIPAL OPERATIONS / NEXTCYCLE</div><h1 id="pageTitle">City Overview</h1><div class="muted">Monitor city waste operations from one control center.</div></div>
+ <div class="topactions"><div class="pill" id="today"></div><button class="btn secondary"><i data-lucide="bell"></i></button><div class="profile"><div class="avatar">MA</div><div><strong>{{ user.full_name|e }}</strong><div class="muted">Administrator</div></div></div></div>
+</header>
+
+<section class="section active" id="overview">
+ <div class="sectionhead"><div><h2>City at a glance</h2><p>Operational snapshot from stored records</p></div><button class="btn secondary">Export report</button></div>
+ <div class="grid stats">
+  <div class="card"><div class="statrow"><span class="statlabel">Citizen reports</span><span class="staticon"><i data-lucide="file-warning"></i></span></div><div class="statnum">—</div><div class="trend">Database reports</div></div>
+  <div class="card"><div class="statrow"><span class="statlabel">Pending reports</span><span class="staticon"><i data-lucide="check-check"></i></span></div><div class="statnum">—</div><div class="trend">Reports awaiting review</div></div>
+  <div class="card"><div class="statrow"><span class="statlabel">Bins monitored</span><span class="staticon"><i data-lucide="container"></i></span></div><div class="statnum">—</div><div class="trend warn">Critical bins from current readings</div></div>
+  <div class="card"><div class="statrow"><span class="statlabel">Active assignments</span><span class="staticon"><i data-lucide="truck"></i></span></div><div class="statnum">—</div><div class="trend">Assigned and in progress</div></div>
+ </div>
+ <div class="grid two" style="margin-top:16px">
+  <div class="card"><div class="cardtitle"><h3>Collection performance</h3><span>Weekly overview</span></div><div class="chartbox"><canvas id="collectionChart"></canvas></div></div>
+  <div class="card"><div class="cardtitle"><h3>Report categories</h3><span>Database records</span></div><div class="chartbox"><canvas id="categoryChart"></canvas></div></div>
+ </div>
+ <div class="grid two" style="margin-top:16px">
+  <div class="card"><div class="cardtitle"><h3>City operations map</h3><span>Stored bin coordinates</span></div><div class="mapmock" id="adminBinMap"><p>Map requires stored bin coordinates.</p></div></div>
+  <div class="card"><div class="cardtitle"><h3>Operational priorities</h3><span>Needs attention</span></div><div class="progressrow"><div class="progresslabel"><span>Pending reports</span><strong>—</strong></div><div class="bar orange"><span style="width:0%"></span></div></div><div class="progressrow"><div class="progresslabel"><span>Bins above 80% full</span><strong>—</strong></div><div class="bar"><span style="width:0%"></span></div></div><div class="progressrow"><div class="progresslabel"><span>Unassigned collection tasks</span><strong>—</strong></div><div class="bar orange"><span style="width:0%"></span></div></div><button class="btn secondary" onclick="showSection('priority')">Review priority queue →</button></div>
+ </div>
+ <div class="sectionhead"><div><h2>Latest citizen reports</h2><p>Recent database reports</p></div><button class="btn secondary" onclick="showSection('reports')">View all →</button></div>
+ <div class="card tablewrap"><table><thead><tr><th>ID</th><th>Location</th><th>Category</th><th>Status</th><th>Worker</th><th>Image</th><th>Actions</th></tr></thead><tbody id="overviewReports"></tbody></table></div>
+</section>
+
+<section class="section" id="reports">
+ <div class="sectionhead"><div><h2>Reports Management</h2><p>Review submissions, verify them and assign workers.</p></div><button class="btn">＋ New intake</button></div>
+ <div class="card"><div class="filters"><input id="reportSearch" placeholder="Search ID, location, category…" oninput="renderReports()"><select id="reportStatus" onchange="renderReports()"><option value="">All statuses</option><option>Pending</option><option>Assigned</option><option>In Progress</option><option>Resolved</option></select><select id="reportPriority" onchange="renderReports()"><option value="">All priorities</option><option>High</option><option>Medium</option><option>Low</option></select></div><div class="tablewrap"><table><thead><tr><th>ID</th><th>Location</th><th>Category</th><th>Status</th><th>Worker</th><th>Image</th><th>Actions</th></tr></thead><tbody id="reportsTable"></tbody></table></div></div>
+</section>
+
+<section class="section" id="bins">
+ <div class="sectionhead"><div><h2>Smart Bin Monitoring</h2><p>Stored bin fill levels; each reading shows its source.</p></div><button class="btn">＋ Register bin</button></div>
+ <div class="grid stats"><div class="card"><div class="statlabel">Registered bins</div><div class="statnum">—</div><div class="muted">Current stored bins</div></div><div class="card"><div class="statlabel">Below 75% full</div><div class="statnum">—</div><div class="trend">Below 75% full</div></div><div class="card"><div class="statlabel">75–89% full</div><div class="statnum">—</div><div class="trend warn">75–89% full</div></div><div class="card"><div class="statlabel">Critical bins</div><div class="statnum">—</div><div class="trend" style="color:var(--red)">90%+ full</div></div></div>
+ <div class="grid two" style="margin-top:16px"><div class="card"><div class="cardtitle"><h3>Bin location preview</h3><span>Data availability map</span></div><div class="mapmock" id="adminBinsMap"><p>Map requires stored bin coordinates.</p></div></div><div class="card"><div class="cardtitle"><h3>Bin status list</h3><span>Reading source shown per bin</span></div><div class="binlist" id="binList"></div></div></div>
+</section>
+
+<section class="section" id="workers">
+ <div class="sectionhead"><div><h2>Worker Management</h2><p>Create worker accounts and manage worker access.</p></div><button class="btn" id="addWorkerBtn" type="button">Add worker</button></div>
+ <div class="grid stats"><div class="card"><div class="statlabel">Registered workers</div><div class="statnum" id="workerCount">—</div></div><div class="card"><div class="statlabel">Active workers</div><div class="statnum">—</div></div><div class="card"><div class="statlabel">Assigned tasks</div><div class="statnum">—</div></div><div class="card"><div class="statlabel">Completed tasks</div><div class="statnum">—</div></div></div>
+ <div class="card"><div class="cardtitle"><h3>Field team roster</h3><span>Accounts from the database</span></div><div class="workerlist" id="workerList"></div></div>
+</section>
+
+<section class="section" id="collection">
+ <div class="sectionhead"><div><h2>Collection Management</h2><p>Review assignments and collection status.</p></div><button class="btn">＋ Plan route</button></div>
+ <div class="grid stats"><div class="card"><div class="statlabel">Routes scheduled</div><div class="statnum">—</div></div><div class="card"><div class="statlabel">Completed</div><div class="statnum">—</div><div class="trend">Completion count from assignments</div></div><div class="card"><div class="statlabel">In progress</div><div class="statnum">—</div></div><div class="card"><div class="statlabel">Assigned or cancelled</div><div class="statnum">—</div><div class="trend warn">Review required</div></div></div>
+ <div class="card" style="margin-top:16px"><div class="cardtitle"><h3>Collection routes</h3><span>Live collection assignments</span></div><div class="tablewrap"><table><thead><tr><th>Assignment</th><th>Bin</th><th>Worker</th><th>Scheduled</th><th>Report</th><th>Status</th><th>Actions</th></tr></thead><tbody id="routesTable"></tbody></table></div></div>
+</section>
+
+<section class="section" id="priority">
+ <div class="sectionhead"><div><h2>EcoPriority</h2><p>Bin queue from the backend rule-based score.</p></div><span class="status urgent">Database calculated</span></div>
+ <div class="grid two"><div class="card"><div class="cardtitle"><h3>Priority queue</h3><span>Current stored readings</span></div><div class="binlist" id="priorityList"><p class="muted">Loading priority results…</p></div></div><div class="card"><div class="cardtitle"><h3>Score method</h3><span>rule_based_v1</span></div><p class="muted">Fill level contributes up to 65 points; pending reports up to 25; wait time up to 10. The API returns the factor breakdown for each bin.</p></div></div>
+</section>
+
+<section class="section" id="hotspots">
+ <div class="sectionhead"><div><h2>Hotspot Detection</h2><p>Report density grouped from recent submissions.</p></div><button class="btn secondary" id="refreshHotspots">Refresh</button></div>
+ <div class="grid stats"><div class="card"><div class="statlabel">Detected hotspots</div><div class="statnum">—</div></div><div class="card"><div class="statlabel">Reports in hotspots</div><div class="statnum">—</div></div><div class="card"><div class="statlabel">Repeat complaint rate</div><div class="statnum">Unavailable</div></div><div class="card"><div class="statlabel">Suggested actions</div><div class="statnum">Unavailable</div></div></div>
+ <div class="grid two" style="margin-top:16px"><div class="card"><div class="cardtitle"><h3>Hotspot map</h3><span>OpenStreetMap</span></div><div class="mapmock" id="adminHotspotMap"><p>Map requires report coordinates.</p></div></div><div class="card"><div class="cardtitle"><h3>Detected hotspots</h3><span>Last 30 days</span></div><div class="binlist" id="hotspotList"></div></div></div>
+</section>
+
+<section class="section" id="analytics">
+ <div class="sectionhead"><div><h2>Analytics & Performance</h2><p>Aggregates returned by the analytics API.</p></div></div>
+ <div class="grid stats"><div class="card"><div class="statlabel">Collected mass (kg, last 30 days)</div><div class="statnum">—</div></div><div class="card"><div class="statlabel">Circularity score</div><div class="statnum">—</div></div><div class="card"><div class="statlabel">Reports in aggregate</div><div class="statnum">—</div></div><div class="card"><div class="statlabel">Unknown-unit collection records</div><div class="statnum">—</div></div></div>
+ <div class="grid two" style="margin-top:16px"><div class="card"><div class="cardtitle"><h3>Collected mass (kg) by date</h3><span>Last 30 days</span></div><div class="chartbox"><canvas id="collectionChart"></canvas></div></div><div class="card"><div class="cardtitle"><h3>Report categories</h3><span>Database records</span></div><div class="chartbox"><canvas id="categoryChart"></canvas></div></div></div>
+ <div class="grid two" style="margin-top:16px"><div class="card"><div class="cardtitle"><h3>Collected mass trend</h3><span>Kilograms</span></div><div class="chartbox"><canvas id="wasteChart"></canvas></div></div><div class="card"><div class="cardtitle"><h3>Report status totals</h3><span>Database records</span></div><div class="chartbox"><canvas id="performanceChart"></canvas></div></div></div>
+</section>
+
+<section class="section" id="settings">
+ <div class="sectionhead"><div><h2>Admin Settings</h2><p>Account settings are not available through the current API.</p></div></div>
+ <div class="card">No settings are stored from this page.</div>
+</section>
+</main>
+</div>
+
+<div class="toast" id="toastBox"></div>
+
+<script src="{{ url_for('static', filename='js/api.js') }}"></script>
+<script src="{{ url_for('static', filename='js/admin.js') }}"></script>
+</body>
+</html>

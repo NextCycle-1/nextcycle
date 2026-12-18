@@ -9,6 +9,8 @@
 
     <link rel="stylesheet"
     href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
     <script src="https://unpkg.com/lucide@latest"></script>
 </head>
@@ -167,7 +169,7 @@
                 </div>
 
                 <div>
-                    <h2>7</h2>
+                    <h2 id="citizenReportCount">—</h2>
                     <span>My Reports</span>
                 </div>
 
@@ -180,8 +182,8 @@
                 </div>
 
                 <div>
-                    <h2>13</h2>
-                    <span>Resolved</span>
+                    <h2 id="citizenCollectedCount">—</h2>
+                    <span>Collected</span>
                 </div>
 
             </div>
@@ -193,7 +195,7 @@
                 </div>
 
                 <div>
-                    <h2>2</h2>
+                    <h2 id="citizenPendingCount">—</h2>
                     <span>Pending</span>
                 </div>
 
@@ -206,8 +208,8 @@
                 </div>
 
                 <div>
-                    <h2>330</h2>
-                    <span>Civic Points</span>
+                    <h2>—</h2>
+                    <span>Rewards unavailable</span>
                 </div>
 
             </div>
@@ -318,13 +320,7 @@
 
             <select id="wasteCategory" required>
 
-                <option value="">Select waste type</option>
-                <option>Household Waste</option>
-                <option>Plastic Waste</option>
-                <option>Organic Waste</option>
-                <option>Construction Waste</option>
-                <option>Electronic Waste</option>
-                <option>Other</option>
+                <option value="">Loading categories…</option>
 
             </select>
 
@@ -345,7 +341,7 @@
 
             <input type="file"
                 id="wasteImage"
-                accept="image/*">
+                accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
 
             <button type="submit">
                 Submit Report →
@@ -370,23 +366,8 @@
 
         </div>
 
-        <div class="report-list" id="reportList">
-
-            <div>
-                <span>Plastic Waste</span>
-                <b class="pending">Pending</b>
-            </div>
-
-            <div>
-                <span>Household Waste</span>
-                <b class="resolved">Resolved</b>
-            </div>
-
-            <div>
-                <span>Organic Waste</span>
-                <b class="progress">In Progress</b>
-            </div>
-
+        <div class="report-list" id="reportList" aria-live="polite">
+            <div class="empty-state">Loading your reports…</div>
         </div>
 
     </section>
@@ -422,7 +403,7 @@
 
             </div>
 
-            <button type="button" onclick="findNearbyBins()">
+            <button type="button" id="findNearbyBinsButton">
 
                 <i data-lucide="map-pin"></i>
 
@@ -432,7 +413,8 @@
 
         </div>
 
-        <div id="nearbyResults" class="empty-state">
+        <div id="citizenBinMap" style="height:260px;border-radius:12px;margin:16px 0" aria-label="Nearby smart bins map"></div>
+        <div id="nearbyResults" class="empty-state" aria-live="polite">
 
             <p>
                 Click Find Nearby to explore collection points.
@@ -457,7 +439,7 @@
 
         </div>
 
-        <div class="empty-state">
+        <div class="empty-state" id="collectionUpdates" aria-live="polite">
 
             <i data-lucide="truck"></i>
 
@@ -475,10 +457,7 @@
 
     <div class="content-heading">
         <h2>AI Waste Scanner</h2>
-        <p>
-            Identify waste instantly using AI-powered waste
-            detection and get smart disposal recommendations.
-        </p>
+        <p>AI image classification is temporarily unavailable. You can still choose a category and submit a report.</p>
     </div>
 
     <!-- CAMERA & UPLOAD -->
@@ -614,11 +593,11 @@
                 </span>
 
                 <h2 id="detectedCategory">
-                    Plastic Waste
+                    Classification unavailable
                 </h2>
 
                 <p id="detectedDescription">
-                    Waste category identified.
+                    AI image classification is temporarily unavailable.
                 </p>
 
                 <div class="confidence-container">
@@ -626,7 +605,7 @@
                     <span>Confidence Score</span>
 
                     <strong id="confidenceScore">
-                        91%
+                        Unavailable
                     </strong>
 
                     <div class="confidence-bar">
@@ -760,314 +739,8 @@
 </main>
 
 
-<!-- ICONS -->
-
-<script>
-    lucide.createIcons();
-</script>
-
-
-<!-- JAVASCRIPT -->
-
-<script src="{{ url_for('static', filename='js/app.js') }}"></script>
-
-<script>
-
-function findNearbyBins() {
-
-    const results = document.getElementById("nearbyResults");
-
-    results.innerHTML = `
-        <h3>Nearby Collection Points</h3>
-
-        <p>
-            Open Google Maps to explore waste collection bins near you.
-        </p>
-
-        <a href="https://www.google.com/maps/search/smart+waste+bins+near+me/"
-           target="_blank"
-           rel="noopener noreferrer">
-
-            View Nearby Bins on Google Maps →
-
-        </a>
-    `;
-
-}
-
-</script>
-
-<script>
-document.addEventListener("DOMContentLoaded", () => {
-
-    const imageInput = document.getElementById("scannerImage");
-    const preview = document.getElementById("scannerPreview");
-    const previewContainer = document.getElementById("previewContainer");
-    const cameraContainer = document.getElementById("cameraContainer");
-    const video = document.getElementById("cameraVideo");
-
-    const identifyBtn = document.getElementById("identifyBtn");
-    const resultBox = document.getElementById("scannerResult");
-    const statusBox = document.getElementById("analysisStatus");
-
-    let imageFile = null;
-    let cameraStream = null;
-    let confirmed = false;
-
-    function stopCamera() {
-        if (cameraStream) {
-            cameraStream.getTracks().forEach(track => track.stop());
-            cameraStream = null;
-        }
-
-        video.srcObject = null;
-        cameraContainer.style.display = "none";
-    }
-
-    function resetResult() {
-        resultBox.style.display = "none";
-        statusBox.style.display = "none";
-        confirmed = false;
-
-        document.getElementById("reportScannerBtn").disabled = true;
-        document.getElementById("confirmationMessage").textContent = "";
-    }
-
-    function showPreview(file) {
-
-        if (!file) return;
-
-        if (!file.type.startsWith("image/")) {
-            alert("Please select a valid image.");
-            return;
-        }
-
-        if (file.size > 10 * 1024 * 1024) {
-            alert("Image must be below 10MB.");
-            return;
-        }
-
-        imageFile = file;
-
-        preview.src = URL.createObjectURL(file);
-
-        previewContainer.style.display = "block";
-
-        resetResult();
-    }
-
-    // Gallery upload
-
-    imageInput.addEventListener("change", () => {
-        showPreview(imageInput.files[0]);
-    });
-
-    // Open camera
-
-    document.getElementById("openCameraBtn").addEventListener("click", async () => {
-
-        try {
-            cameraStream = await navigator.mediaDevices.getUserMedia({
-                video: { facingMode: "environment" },
-                audio: false
-            });
-
-            video.srcObject = cameraStream;
-            cameraContainer.style.display = "block";
-
-        } catch (error) {
-            alert("Camera access failed. Please allow camera permission or upload an image.");
-        }
-
-    });
-
-    // Capture photo
-
-    document.getElementById("captureBtn").addEventListener("click", () => {
-
-        const canvas = document.createElement("canvas");
-
-        canvas.width = video.videoWidth;
-        canvas.height = video.videoHeight;
-
-        canvas.getContext("2d").drawImage(video, 0, 0);
-
-        canvas.toBlob(blob => {
-
-            if (!blob) {
-                alert("Unable to capture photo.");
-                return;
-            }
-
-            const file = new File(
-                [blob],
-                "waste-capture.jpg",
-                { type: "image/jpeg" }
-            );
-
-            stopCamera();
-            showPreview(file);
-
-        }, "image/jpeg");
-
-    });
-
-    // Close camera
-
-    document.getElementById("closeCameraBtn").addEventListener("click", stopCamera);
-
-    // Retake photo
-
-    document.getElementById("retakeBtn").addEventListener("click", () => {
-
-        imageFile = null;
-        imageInput.value = "";
-
-        previewContainer.style.display = "none";
-
-        resetResult();
-
-        document.getElementById("openCameraBtn").click();
-
-    });
-
-    // Remove image
-
-    document.getElementById("removeImageBtn").addEventListener("click", () => {
-
-        imageFile = null;
-        imageInput.value = "";
-        preview.src = "";
-
-        previewContainer.style.display = "none";
-
-        resetResult();
-
-    });
-
-    // Demo AI analysis
-
-    identifyBtn.addEventListener("click", () => {
-
-        if (!imageFile) {
-            alert("Please capture or upload a waste image first.");
-            return;
-        }
-
-        statusBox.style.display = "block";
-        resultBox.style.display = "none";
-
-        identifyBtn.disabled = true;
-
-        setTimeout(() => {
-
-            statusBox.style.display = "none";
-            resultBox.style.display = "block";
-
-            document.getElementById("detectedCategory").textContent = "Plastic Waste";
-
-            document.getElementById("detectedDescription").textContent =
-                "Image analyzed. Plastic waste is the demo prediction.";
-
-            document.getElementById("confidenceScore").textContent = "91%";
-
-            document.getElementById("confidenceFill").style.width = "91%";
-
-            document.getElementById("disposalAdvice").textContent =
-                "Separate recyclable plastic and place it in a designated recycling bin.";
-
-            document.getElementById("correctCategory").value = "Plastic Waste";
-
-            identifyBtn.disabled = false;
-
-            lucide.createIcons();
-
-        }, 2000);
-
-    });
-
-    // Change category
-
-    document.getElementById("changeCategoryBtn").addEventListener("click", () => {
-
-        const selected = document.getElementById("correctCategory").value;
-
-        document.getElementById("detectedCategory").textContent = selected;
-
-        document.getElementById("detectedDescription").textContent =
-            "Category manually corrected by citizen.";
-
-        document.getElementById("confidenceScore").textContent = "Manually Selected";
-
-        document.getElementById("confidenceFill").style.width = "100%";
-
-        updateAdvice(selected);
-
-        confirmed = false;
-
-        document.getElementById("reportScannerBtn").disabled = true;
-
-        document.getElementById("confirmationMessage").textContent =
-            "Category updated. Please confirm the result.";
-
-    });
-
-    function updateAdvice(category) {
-
-        const advice = {
-            "Plastic Waste": "Separate recyclable plastic and place it in a designated recycling bin.",
-            "Household Waste": "Place household waste in a designated municipal waste bin.",
-            "Organic Waste": "Separate organic waste for composting or wet waste collection.",
-            "Construction Waste": "Keep construction debris separate and arrange authorized collection.",
-            "Electronic Waste": "Take electronic waste to an authorized e-waste collection center.",
-            "Other": "Keep the waste separate and follow local municipal disposal guidelines."
-        };
-
-        document.getElementById("disposalAdvice").textContent =
-            advice[category] || advice["Other"];
-
-    }
-
-    // Confirm result
-
-    document.getElementById("confirmResultBtn").addEventListener("click", () => {
-
-        confirmed = true;
-
-        document.getElementById("reportScannerBtn").disabled = false;
-
-        document.getElementById("confirmationMessage").textContent =
-            "Waste category confirmed successfully!";
-
-    });
-
-    // Report this waste
-
-    document.getElementById("reportScannerBtn").addEventListener("click", () => {
-
-        if (!confirmed) {
-            alert("Please confirm the waste identification first.");
-            return;
-        }
-
-        const category = document.getElementById("detectedCategory").textContent;
-
-        const reportCategory = document.getElementById("wasteCategory");
-        reportCategory.value = category;
-
-        document.getElementById("report").scrollIntoView({
-            behavior: "smooth"
-        });
-
-        document.getElementById("wasteDescription").value =
-            "AI Waste Scanner identified: " + category;
-
-        alert("Waste category added to Report Waste form. Please enter the location and submit your report.");
-
-    });
-
-});
-</script>
-
+<script src="https://unpkg.com/lucide@latest"></script>
+<script src="{{ url_for('static', filename='js/api.js') }}"></script>
+<script src="{{ url_for('static', filename='js/citizen.js') }}"></script>
 </body>
 </html>

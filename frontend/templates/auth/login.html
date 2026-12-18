@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign in | NextCycle</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="login-page">
+    <div class="login-wrapper">
+        <a href="/" class="brand login-brand">
+            <div class="brand-icon">♻</div>
+            <div><h2>NextCycle</h2><span>SMART WASTE MANAGEMENT</span></div>
+        </a>
+        <div class="login-card">
+            <div class="login-icon"><i data-lucide="user-round"></i></div>
+            <span class="login-label">SECURE ACCOUNT ACCESS</span>
+            <h1>Welcome back!</h1>
+            <p class="login-description">Sign in to continue to your NextCycle account.</p>
+            <form id="loginForm">
+                <label for="email">Email Address</label>
+                <input type="email" id="email" autocomplete="username" placeholder="Enter your email address" required>
+                <label for="password">Password</label>
+                <div class="password-field">
+                    <input type="password" id="password" autocomplete="current-password" placeholder="Enter your password" required>
+                    <button type="button" id="togglePassword">Show</button>
+                </div>
+                <p id="formMessage" class="form-message" role="alert" aria-live="polite"></p>
+                <button type="submit" class="signin-btn" id="submitButton">Sign In <span>→</span></button>
+            </form>
+            <p class="back-link">New to NextCycle? <a href="{{ url_for('register_page') }}">Create a citizen account</a></p>
+            <p class="back-link"><a href="/">← Back to NextCycle</a></p>
+        </div>
+        <p class="login-footer">© 2026 NextCycle. Building cleaner cities.</p>
+    </div>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="{{ url_for('static', filename='js/api.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/auth.js') }}"></script>
+</body>
+</html>

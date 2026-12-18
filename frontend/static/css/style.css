@@ -113,6 +113,20 @@ button {
     box-shadow: 0 4px 12px #10ad8030;
 }
 
+.login-btn, .register-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+}
+
+.form-message {
+    min-height: 1.25em;
+    margin: 10px 0;
+    color: #b42318;
+    font-size: 13px;
+}
+
 .portal-section {
     min-height: 620px;
     padding: 75px 5% 90px;

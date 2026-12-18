@@ -765,7 +765,7 @@
 
         <div class="sidebar-bottom">
             <small>Assigned vehicle</small>
-            <strong>NC · Truck 024</strong>
+            <strong>Vehicle data unavailable</strong>
         </div>
     </aside>
 
@@ -788,8 +788,8 @@
                 <div class="driver-profile">
                     <div class="avatar">DR</div>
                     <div>
-                        <strong>Collection Driver</strong>
-                        <small>NC-DRV-024 · Demo Profile</small>
+                        <strong>{{ user.full_name|e }}</strong>
+                        <small>Worker account</small>
                     </div>
                 </div>
             </div>
@@ -851,7 +851,7 @@
                     <div class="route-stats">
                         <div><small>Assigned Stops</small><strong id="routeStops">0</strong></div>
                         <div><small>Completed</small><strong id="routeCompleted">0</strong></div>
-                        <div><small>Shift</small><strong>8 AM – 4 PM</strong></div>
+                        <div><small>Shift</small><strong>Not provided by current API</strong></div>
                     </div>
 
                     <br>
@@ -984,28 +984,28 @@
 
                 <div class="vehicle-row">
                     <div>
-                        <strong>NC · Truck 024</strong>
-                        <small>Municipal Collection Vehicle</small>
+                        <strong>Vehicle data unavailable</strong>
+                        <small>Vehicle details unavailable</small>
                     </div>
-                    <span class="status done">Assigned</span>
+                    <span class="status">Unavailable</span>
                 </div>
 
                 <div class="vehicle-row">
                     <div>
                         <strong>Vehicle ID</strong>
-                        <small>NC-TRUCK-024</small>
+                        <small>Not provided by the API</small>
                     </div>
                 </div>
 
                 <div class="vehicle-row">
                     <div>
                         <strong>Vehicle Status</strong>
-                        <small>Operational · Demo information</small>
+                        <small>No telemetry endpoint</small>
                     </div>
-                    <span class="status done">Operational</span>
+                    <span class="status">Unavailable</span>
                 </div>
 
-                <p class="muted" style="margin-top:12px">Vehicle details are currently demo values and are not connected to live vehicle telemetry.</p>
+                <p class="muted" style="margin-top:12px">Vehicle telemetry is not provided by the current API.</p>
             </div>
 
             <div class="card page-section" id="alerts">
@@ -1038,22 +1038,22 @@
             <div class="profile-grid">
                 <div class="profile-item">
                     <small>Driver Name</small>
-                    <strong>Collection Driver</strong>
+                    <strong>{{ user.full_name|e }}</strong>
                 </div>
 
                 <div class="profile-item">
-                    <small>Driver ID</small>
-                    <strong>NC-DRV-024</strong>
+                    <small>Account email</small>
+                    <strong>{{ user.email|e }}</strong>
                 </div>
 
                 <div class="profile-item">
                     <small>Role</small>
-                    <strong>Collection Driver</strong>
+                    <strong>Worker</strong>
                 </div>
 
                 <div class="profile-item">
                     <small>Duty Status</small>
-                    <strong>On Duty · Demo Profile</strong>
+                    <strong>Worker account</strong>
                 </div>
             </div>
         </section>
@@ -1067,457 +1067,9 @@
 
 <div id="toast" class="toast hidden"></div>
 
-<script>
-    lucide.createIcons();
-
-    const DRIVER_ID = "NC-DRV-024";
-
-    let tasks = [];
-    let records = [];
-    let selectedTask = null;
-
-    document.getElementById("today").textContent =
-        new Date().toLocaleDateString("en-IN", {
-            day: "2-digit",
-            month: "short",
-            year: "numeric"
-        });
-
-    function showToast(message) {
-        const toast = document.getElementById("toast");
-        toast.textContent = message;
-        toast.classList.remove("hidden");
-
-        setTimeout(() => {
-            toast.classList.add("hidden");
-        }, 3000);
-    }
-
-    function statusClass(status) {
-        if (status === "Completed") return "status done";
-        if (status === "In Progress") return "status progress";
-        return "status";
-    }
-
-    function escapeHTML(value) {
-        return String(value ?? "").replace(/[&<>"']/g, char => ({
-            "&": "&amp;",
-            "<": "&lt;",
-            ">": "&gt;",
-            '"': "&quot;",
-            "'": "&#39;"
-        }[char]));
-    }
-
-    async function loadTasks() {
-        document.getElementById("taskList").innerHTML =
-            '<div class="loading">Loading assignments...</div>';
-
-        try {
-            const response = await fetch(
-                `/api/driver/tasks?driver_id=${encodeURIComponent(DRIVER_ID)}`
-            );
-
-            if (!response.ok) throw new Error("Could not load assignments");
-
-            tasks = await response.json();
-
-            renderTasks();
-            updateOverview();
-
-            document.getElementById("dataLabel").textContent =
-                "Live database assignments";
-
-        } catch (error) {
-            document.getElementById("taskList").innerHTML =
-                '<div class="empty-state">Unable to load tasks. Check that Flask is running and the driver APIs are installed.</div>';
-
-            document.getElementById("dataLabel").textContent =
-                "API connection unavailable";
-
-            showToast(error.message);
-        }
-    }
-
-    function renderTasks() {
-        const list = document.getElementById("taskList");
-        const search = document.getElementById("taskSearch").value.toLowerCase();
-        const filter = document.getElementById("statusFilter").value;
-
-        const filtered = tasks.filter(task => {
-            const text = `${task.title} ${task.location} ${task.category}`.toLowerCase();
-            return text.includes(search) && (filter === "All" || task.status === filter);
-        });
-
-        if (!filtered.length) {
-            list.innerHTML = '<div class="empty-state">No assignments match your search or filter.</div>';
-            return;
-        }
-
-        list.innerHTML = filtered.map(task => {
-            let action = "";
-
-            if (task.status === "Assigned") {
-                action = `<button class="btn btn-primary" onclick="updateTask(${task.id},'Accepted')">Accept Task</button>`;
-            } else if (task.status === "Accepted") {
-                action = `<button class="btn btn-primary" onclick="updateTask(${task.id},'In Progress')">Start Collection</button>`;
-            } else if (task.status === "In Progress") {
-                action = `<button class="btn btn-primary" onclick="showDetails(${task.id})">Record Collection</button>`;
-            } else {
-                action = `<button class="btn btn-secondary" onclick="showDetails(${task.id})">View Details</button>`;
-            }
-
-            return `
-                <div class="pickup">
-                    <div class="pickup-top">
-                        <div class="pickup-info">
-                            <div class="pickup-icon"><i data-lucide="recycle"></i></div>
-                            <div>
-                                <strong>${escapeHTML(task.title)}</strong>
-                                <small>Task #${task.id} · ${escapeHTML(task.location)}</small>
-                                <small>Waste Type: ${escapeHTML(task.category)} · Priority: ${escapeHTML(task.priority)}</small>
-                            </div>
-                        </div>
-                        <span class="${statusClass(task.status)}">${escapeHTML(task.status)}</span>
-                    </div>
-
-                    <p class="pickup-description">${escapeHTML(task.description)}</p>
-
-                    <div class="pickup-actions">
-                        ${action}
-                        <button class="btn btn-secondary" onclick="showDetails(${task.id})">Collection Details</button>
-                        <button class="btn btn-secondary" onclick="openTaskMap(${task.id})">Navigate</button>
-                    </div>
-                </div>
-            `;
-        }).join("");
-
-        lucide.createIcons();
-    }
-
-    async function updateTask(taskId, newStatus) {
-        try {
-            const response = await fetch(`/api/driver/tasks/${taskId}`, {
-                method: "PATCH",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify({
-                    status: newStatus,
-                    driver_id: DRIVER_ID
-                })
-            });
-
-            const data = await response.json();
-
-            if (!response.ok || !data.success) {
-                throw new Error(data.message || "Status update failed");
-            }
-
-            showToast(`Task updated: ${newStatus}`);
-
-            await loadTasks();
-            await loadRecords();
-
-            if (newStatus === "In Progress") {
-                showDetails(taskId);
-            }
-
-        } catch (error) {
-            showToast(error.message);
-        }
-    }
-
-    function showDetails(taskId) {
-        selectedTask = tasks.find(task => task.id === taskId);
-
-        if (!selectedTask) return;
-
-        document.getElementById("collectionDetails").innerHTML = `
-            <div style="text-align:left;margin-top:15px">
-                <div class="profile-grid">
-                    <div class="profile-item">
-                        <small>Task ID</small>
-                        <strong>#${selectedTask.id}</strong>
-                    </div>
-                    <div class="profile-item">
-                        <small>Status</small>
-                        <strong>${escapeHTML(selectedTask.status)}</strong>
-                    </div>
-                    <div class="profile-item">
-                        <small>Collection Location</small>
-                        <strong>${escapeHTML(selectedTask.location)}</strong>
-                    </div>
-                    <div class="profile-item">
-                        <small>Waste Category</small>
-                        <strong>${escapeHTML(selectedTask.category)}</strong>
-                    </div>
-                </div>
-
-                <div class="profile-item" style="margin-top:14px">
-                    <small>Collection Description</small>
-                    <strong>${escapeHTML(selectedTask.description)}</strong>
-                </div>
-
-                <div class="pickup-actions">
-                    <button class="btn btn-primary" onclick="openTaskMap(${selectedTask.id})">
-                        <i data-lucide="navigation"></i> Navigate to Location
-                    </button>
-                </div>
-            </div>
-        `;
-
-        renderRecordForm();
-        lucide.createIcons();
-
-        document.getElementById("details").scrollIntoView({
-            behavior: "smooth"
-        });
-    }
-
-    function openTaskMap(taskId) {
-        const task = tasks.find(item => item.id === taskId);
-        if (!task) return;
-
-        const query = encodeURIComponent(task.location);
-        window.open(`https://www.google.com/maps/search/?api=1&query=${query}`, "_blank");
-    }
-
-    function openRoute() {
-        const locations = tasks
-            .filter(task => task.status !== "Completed")
-            .map(task => task.location);
-
-        if (!locations.length) {
-            showToast("All assigned tasks are completed.");
-            return;
-        }
-
-        const query = encodeURIComponent(locations.join(" to "));
-        window.open(`https://www.google.com/maps/dir/?api=1&destination=${query}`, "_blank");
-    }
-
-    function renderRecordForm() {
-        const area = document.getElementById("recordFormArea");
-
-        if (!selectedTask || selectedTask.status !== "In Progress") {
-            area.innerHTML =
-                '<div class="empty-state">Select a task that is In Progress to enter its collection record.</div>';
-            return;
-        }
-
-        area.innerHTML = `
-            <div class="profile-item" style="margin-bottom:15px">
-                <small>Recording collection for</small>
-                <strong>${escapeHTML(selectedTask.title)} · Task #${selectedTask.id}</strong>
-            </div>
-
-            <form id="collectionForm" class="form-grid">
-                <div class="form-field">
-                    <label>Waste Category</label>
-                    <select class="form-control" id="recordCategory" required>
-                        <option value="Mixed Waste">Mixed Waste</option>
-                        <option value="Plastic Waste">Plastic Waste</option>
-                        <option value="Dry Waste">Dry Waste</option>
-                        <option value="Wet Waste">Wet Waste</option>
-                        <option value="E-Waste">E-Waste</option>
-                        <option value="Paper Waste">Paper Waste</option>
-                        <option value="Metal Waste">Metal Waste</option>
-                    </select>
-                </div>
-
-                <div class="form-field">
-                    <label>Collected Weight (kg)</label>
-                    <input class="form-control" id="recordWeight" type="number" min="0.01" max="100000" step="0.01" placeholder="Enter weight in kg" required>
-                </div>
-
-                <div class="form-field full">
-                    <label>Collection Notes</label>
-                    <textarea class="form-control" id="recordNotes" placeholder="Add collection observations or notes"></textarea>
-                </div>
-
-                <div class="form-field full">
-                    <button class="btn btn-primary" type="submit">
-                        <i data-lucide="save"></i> Save Collection Record
-                    </button>
-                </div>
-            </form>
-        `;
-
-        document.getElementById("collectionForm").addEventListener("submit", saveRecord);
-        lucide.createIcons();
-    }
-
-    async function saveRecord(event) {
-        event.preventDefault();
-
-        if (!selectedTask) return;
-
-        const weight = Number(document.getElementById("recordWeight").value);
-        const category = document.getElementById("recordCategory").value;
-        const notes = document.getElementById("recordNotes").value.trim();
-
-        if (!Number.isFinite(weight) || weight <= 0) {
-            showToast("Enter a valid collected weight.");
-            return;
-        }
-
-        try {
-            const response = await fetch(`/api/driver/tasks/${selectedTask.id}/record`, {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify({
-                    driver_id: DRIVER_ID,
-                    collected_weight: weight,
-                    waste_category: category,
-                    notes: notes
-                })
-            });
-
-            const data = await response.json();
-
-            if (!response.ok || !data.success) {
-                throw new Error(data.message || "Record could not be saved");
-            }
-
-            showToast("Collection record saved successfully!");
-
-            await loadRecords();
-
-            const shouldComplete = confirm(
-                "Record saved. Do you want to mark this collection task as Completed?"
-            );
-
-            if (shouldComplete) {
-                await updateTask(selectedTask.id, "Completed");
-                selectedTask = null;
-                renderRecordForm();
-            }
-
-        } catch (error) {
-            showToast(error.message);
-        }
-    }
-
-    async function loadRecords() {
-        try {
-            const response = await fetch(
-                `/api/driver/records?driver_id=${encodeURIComponent(DRIVER_ID)}`
-            );
-
-            if (!response.ok) throw new Error("Unable to load records");
-
-            records = await response.json();
-            renderRecords();
-            updateOverview();
-
-        } catch (error) {
-            document.getElementById("recordHistory").innerHTML =
-                '<div class="empty-state">Collection history is unavailable. Check the Flask API.</div>';
-        }
-    }
-
-    function renderRecords() {
-        const area = document.getElementById("recordHistory");
-
-        if (!records.length) {
-            area.innerHTML = '<div class="empty-state">No collection records have been saved yet.</div>';
-            return;
-        }
-
-        area.innerHTML = `
-            <table class="record-table">
-                <thead>
-                    <tr>
-                        <th>Task</th>
-                        <th>Location</th>
-                        <th>Waste Type</th>
-                        <th>Weight</th>
-                        <th>Notes</th>
-                        <th>Date</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    ${records.map(record => `
-                        <tr>
-                            <td>${escapeHTML(record.task_title)} (#${record.task_id})</td>
-                            <td>${escapeHTML(record.task_location)}</td>
-                            <td>${escapeHTML(record.waste_category)}</td>
-                            <td><strong>${Number(record.collected_weight).toFixed(2)} kg</strong></td>
-                            <td>${escapeHTML(record.notes || "-")}</td>
-                            <td>${escapeHTML(record.collected_at || "-")}</td>
-                        </tr>
-                    `).join("")}
-                </tbody>
-            </table>
-        `;
-    }
-
-    function updateOverview() {
-        const total = tasks.length;
-        const completed = tasks.filter(task => task.status === "Completed").length;
-        const pending = tasks.filter(task => task.status === "Assigned").length;
-        const inProgress = tasks.filter(task => task.status === "In Progress").length;
-        const percent = total ? Math.round(completed / total * 100) : 0;
-        const totalWeight = records.reduce(
-            (sum, record) => sum + Number(record.collected_weight || 0), 0
-        );
-
-        document.getElementById("assignedCount").textContent = total;
-        document.getElementById("completedCount").textContent = completed;
-        document.getElementById("pendingCount").textContent = pending;
-        document.getElementById("routePercent").textContent = percent + "%";
-
-        document.getElementById("routeStops").textContent = total;
-        document.getElementById("routeCompleted").textContent = completed;
-        document.getElementById("routeProgressLabel").textContent =
-            `${completed} of ${total} stops`;
-
-        document.getElementById("routeProgressBar").style.width = percent + "%";
-        document.getElementById("pickupPercent").textContent = percent + "%";
-        document.getElementById("pickupBar").style.width = percent + "%";
-
-        document.getElementById("inProgressCount").textContent = inProgress;
-        document.getElementById("inProgressBar").style.width =
-            (total ? inProgress / total * 100 : 0) + "%";
-
-        document.getElementById("totalWeight").textContent =
-            totalWeight.toFixed(2) + " kg";
-
-        document.getElementById("weightBar").style.width =
-            Math.min(totalWeight / 100 * 100, 100) + "%";
-    }
-
-    // Theme
-    const themeToggle = document.getElementById("themeToggle");
-
-    function applyDriverTheme(theme) {
-        document.body.classList.toggle("dark-theme", theme === "dark");
-        localStorage.setItem("nextcycle-driver-theme", theme);
-    }
-
-    applyDriverTheme(localStorage.getItem("nextcycle-driver-theme") || "light");
-
-    themeToggle.addEventListener("click", function () {
-        const isDark = document.body.classList.contains("dark-theme");
-        applyDriverTheme(isDark ? "light" : "dark");
-    });
-
-    // Sidebar active navigation
-    document.querySelectorAll(".driver-nav a").forEach(link => {
-        link.addEventListener("click", function () {
-            document.querySelectorAll(".driver-nav a").forEach(item => {
-                item.classList.remove("active");
-            });
-            this.classList.add("active");
-        });
-    });
-
-    // Initial data load
-    loadTasks().then(loadRecords);
-</script>
+<script src="https://unpkg.com/lucide@latest"></script>
+<script src="{{ url_for('static', filename='js/api.js') }}"></script>
+<script src="{{ url_for('static', filename='js/worker.js') }}"></script>
 
 </body>
 </html>

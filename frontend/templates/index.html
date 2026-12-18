@@ -25,8 +25,8 @@
         </nav>
 
         <div class="nav-actions">
-            <button class="login-btn">Login</button>
-            <button class="register-btn">Register</button>
+            <a class="login-btn" href="{{ url_for('login_page') }}">Login</a>
+            <a class="register-btn" href="{{ url_for('register_page') }}">Register</a>
         </div>
     </header>
 
@@ -46,7 +46,7 @@
 </div>
                     <h2>Citizen</h2>
                     <p>Report waste, track collection and help build cleaner communities.</p>
-                    <button onclick="selectPortal('Citizen')">
+                    <button onclick="selectPortal('citizen')">
                         Continue as Citizen <span>→</span>
                     </button>
                 </div>
@@ -57,7 +57,7 @@
 </div>
                     <h2>Driver</h2>
                     <p>Manage collection tasks, view assigned routes and update bin status.</p>
-                    <button onclick="selectPortal('Driver')">
+                    <button onclick="selectPortal('worker')">
                         Continue as Driver <span>→</span>
                     </button>
                 </div>
@@ -68,7 +68,7 @@
 </div>
                     <h2>Admin</h2>
                     <p>Manage reports, smart bins, drivers and city-wide analytics.</p>
-                    <button onclick="selectPortal('Admin')">
+                    <button onclick="selectPortal('admin')">
                         Continue as Admin <span>→</span>
                     </button>
                 </div>
