@@ -614,7 +614,7 @@ Optional read-only database diagnostics are documented in
 -   **Documentation:** This README and the `docs/` directory.
 -   **Live deployment:** Not currently hosted. Run the project locally
     using the instructions above.
--   **Presentation:** https://docs.google.com/presentation/d/1pCbfxgIijd8NaGGHkPLGl6cJ_W2dRpb2/edit?usp=sharing&ouid=111602286310821334275&rtpof=true&sd=true
+-   **Presentation:** https://docs.google.com/presentation/d/1GIWizBzHeCiLIAceAB_1r5Sl1JiWx0nK/edit?usp=sharing&ouid=103173612902368583774&rtpof=true&sd=true
 
 ------------------------------------------------------------------------
 
