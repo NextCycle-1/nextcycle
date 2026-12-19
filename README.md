@@ -604,7 +604,7 @@ Optional read-only database diagnostics are documented in
 -   Pranav A. D.
 -   Ayush Jaiswal
 -   Khushi Mishra
--   Avni
+-   Avni Kedar
 
 ------------------------------------------------------------------------
 
